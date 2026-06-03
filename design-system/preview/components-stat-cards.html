@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../colors_and_type.css">
+<style>
+  body { margin: 0; background: var(--bg); font-family: var(--font-sans); color: var(--fg); }
+  .wrap { padding: 20px 22px; display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); padding: 16px 16px 14px; }
+  .lbl { font-family: var(--font-mono); font-size: var(--text-2xs); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--fg-subtle); }
+  .val { font-weight: 800; font-size: 40px; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; margin-top: 10px; }
+  .sub { font-size: var(--text-sm); color: var(--fg-muted); margin-top: 6px; }
+  .delta { font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 600; }
+  .up { color: var(--gluc-low); } .down { color: var(--gluc-in-range); }
+  .unit { font-size: 16px; font-weight: 600; color: var(--fg-subtle); }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card"><div class="lbl">Média · 14d</div><div class="val">142<span class="unit"> mg/dL</span></div><div class="sub"><span class="delta down">▼ 6</span> vs. período anterior</div></div>
+    <div class="card"><div class="lbl">GMI (est. A1c)</div><div class="val">6,7<span class="unit"> %</span></div><div class="sub">estimativa de A1c</div></div>
+    <div class="card"><div class="lbl">Variabilidade</div><div class="val">28<span class="unit"> %</span></div><div class="sub">CV · meta &lt; 36%</div></div>
+  </div>
+</body>
+</html>

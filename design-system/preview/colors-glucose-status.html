@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../colors_and_type.css">
+<style>
+  body { margin: 0; background: var(--surface); font-family: var(--font-sans); }
+  .wrap { padding: 22px 24px; }
+  .row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  .sw { border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--border-faint); }
+  .chip { height: 64px; display: flex; align-items: flex-end; padding: 8px; }
+  .meta { padding: 8px 9px 10px; }
+  .name { font-size: var(--text-sm); font-weight: 700; color: var(--fg); }
+  .range { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--fg-subtle); letter-spacing: .04em; margin-top: 2px; }
+  .hex { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--fg-faint); margin-top: 1px; }
+  .kicker { font-family: var(--font-mono); font-size: var(--text-2xs); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--fg-subtle); margin: 0 0 14px; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <p class="kicker">Glicemia · zonas clínicas (mg/dL)</p>
+    <div class="row">
+      <div class="sw"><div class="chip" style="background:var(--gluc-urgent-low)"></div><div class="meta"><div class="name">Urgente</div><div class="range">&lt; 54</div><div class="hex">#B42318</div></div></div>
+      <div class="sw"><div class="chip" style="background:var(--gluc-low)"></div><div class="meta"><div class="name">Baixa</div><div class="range">54–69</div><div class="hex">#E5484D</div></div></div>
+      <div class="sw"><div class="chip" style="background:var(--gluc-in-range)"></div><div class="meta"><div class="name">No alvo</div><div class="range">70–180</div><div class="hex">#0E9F6E</div></div></div>
+      <div class="sw"><div class="chip" style="background:var(--gluc-high)"></div><div class="meta"><div class="name">Alta</div><div class="range">181–250</div><div class="hex">#E0A219</div></div></div>
+      <div class="sw"><div class="chip" style="background:var(--gluc-very-high)"></div><div class="meta"><div class="name">Muito alta</div><div class="range">&gt; 250</div><div class="hex">#DD6B20</div></div></div>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../colors_and_type.css">
+<style>
+  body { margin: 0; background: var(--surface); font-family: var(--font-sans); color: var(--fg); }
+  .wrap { padding: 20px 24px; }
+  .kicker { font-family: var(--font-mono); font-size: var(--text-2xs); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--fg-subtle); margin: 0 0 14px; }
+  .examples { display: flex; flex-direction: column; gap: 12px; }
+  .ex { display: flex; align-items: center; gap: 14px; }
+  .mono-lbl { font-family: var(--font-mono); font-weight: 500; font-size: var(--text-2xs); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--fg-subtle); }
+  .mono-data { font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--fg); }
+  .axis { font-family: var(--font-mono); font-size: 11px; color: var(--fg-faint); display:flex; gap: 18px; }
+  .note { font-family: var(--font-mono); font-size: 10px; color: var(--fg-faint); margin-top: 16px; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <p class="kicker">IBM Plex Mono · voz de instrumento</p>
+    <div class="examples">
+      <div class="ex"><span class="mono-lbl">Média · 14 dias</span></div>
+      <div class="ex"><span class="mono-data" style="font-size:20px;font-weight:600;">06:42</span><span class="mono-data" style="color:var(--fg-subtle)">· estável · 124 mg/dL</span></div>
+      <div class="ex axis"><span>0</span><span>54</span><span>70</span><span>180</span><span>250</span><span>400</span></div>
+    </div>
+    <p class="note">unidades · eixos · horários · rótulos · variação</p>
+  </div>
+</body>
+</html>

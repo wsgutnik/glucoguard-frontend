@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../colors_and_type.css">
+<style>
+  body { margin: 0; background: var(--bg); font-family: var(--font-sans); }
+  .wrap { padding: 20px 22px; }
+  .kicker { font-family: var(--font-mono); font-size: var(--text-2xs); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--fg-subtle); margin: 0 0 12px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tile { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px 14px; box-shadow: var(--shadow-sm); }
+  .swrow { display: flex; align-items: center; gap: 10px; }
+  .dot { width: 26px; height: 26px; border-radius: 7px; border: 1px solid var(--border-faint); flex: none; }
+  .lbl { font-size: var(--text-sm); font-weight: 600; color: var(--fg); }
+  .var { font-family: var(--font-mono); font-size: 10px; color: var(--fg-subtle); margin-top: 1px; }
+  .demo { display:flex; gap:10px; align-items:center; }
+  .t1 { color: var(--fg); font-weight:700; } .t2 { color: var(--fg-muted); } .t3 { color: var(--fg-subtle); } .t4 { color: var(--fg-faint); }
+  .txtrow { font-size: var(--text-base); }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <p class="kicker">Semântico · superfícies e texto</p>
+    <div class="grid">
+      <div class="tile"><div class="swrow"><span class="dot" style="background:var(--bg)"></span><div><div class="lbl">Canvas</div><div class="var">--bg</div></div></div></div>
+      <div class="tile"><div class="swrow"><span class="dot" style="background:var(--surface)"></span><div><div class="lbl">Superfície</div><div class="var">--surface</div></div></div></div>
+      <div class="tile"><div class="swrow"><span class="dot" style="background:var(--surface-sunken)"></span><div><div class="lbl">Recuado</div><div class="var">--surface-sunken</div></div></div></div>
+      <div class="tile"><div class="swrow"><span class="dot" style="background:var(--primary)"></span><div><div class="lbl">Primário</div><div class="var">--primary</div></div></div></div>
+    </div>
+    <div class="tile" style="margin-top:10px;">
+      <div class="txtrow"><span class="t1">Glicemia atual</span> &nbsp;·&nbsp; <span class="t2">média 14 dias</span> &nbsp;·&nbsp; <span class="t3">atualizado 06:42</span> &nbsp;·&nbsp; <span class="t4">desativado</span></div>
+    </div>
+  </div>
+</body>
+</html>

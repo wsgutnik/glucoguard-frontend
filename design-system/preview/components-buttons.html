@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../colors_and_type.css">
+<style>
+  body { margin: 0; background: var(--surface); font-family: var(--font-sans); color: var(--fg); }
+  .wrap { padding: 22px 24px; display: flex; flex-direction: column; gap: 16px; }
+  .kicker { font-family: var(--font-mono); font-size: var(--text-2xs); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--fg-subtle); margin: 0; }
+  .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .btn { font-family: var(--font-sans); font-weight: 600; font-size: var(--text-base); border-radius: var(--radius-md); padding: 10px 18px; border: 1px solid transparent; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+  .primary { background: var(--primary); color: #fff; }
+  .primary.hover { background: var(--primary-hover); }
+  .secondary { background: var(--surface); color: var(--primary); border-color: var(--primary-border); }
+  .ghost { background: transparent; color: var(--fg-muted); }
+  .ghost.hover { background: var(--surface-sunken); }
+  .danger { background: var(--gluc-low); color: #fff; }
+  .sm { padding: 6px 12px; font-size: var(--text-sm); }
+  .st { font-family: var(--font-mono); font-size: 9px; color: var(--fg-faint); }
+  .grp { display:flex; flex-direction:column; gap:6px; align-items:flex-start; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <p class="kicker">Botões</p>
+    <div class="row">
+      <div class="grp"><button class="btn primary">Ver relatório</button><span class="st">primary</span></div>
+      <div class="grp"><button class="btn primary hover">Ver relatório</button><span class="st">:hover</span></div>
+      <div class="grp"><button class="btn secondary">Exportar</button><span class="st">secondary</span></div>
+      <div class="grp"><button class="btn ghost hover">Cancelar</button><span class="st">ghost :hover</span></div>
+      <div class="grp"><button class="btn danger">Encerrar sensor</button><span class="st">danger</span></div>
+      <div class="grp"><button class="btn secondary sm">Últimos 7 dias</button><span class="st">small</span></div>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,252 @@
+/* ============================================================================
+   GLICEMIA — Design Tokens
+   Continuous glucose monitoring dashboard (Dexcom G7 data)
+   Foundations: color, typography, spacing, radius, elevation, motion.
+   Designed from scratch — Brazilian Portuguese (pt-BR), mg/dL.
+   ============================================================================ */
+
+/* ---- Fonts ------------------------------------------------------------------
+   Gilroy        — UI, body, and the big glucose numerals. Self-hosted (brand
+                   font, uploaded). Weight map below covers the available cuts.
+   IBM Plex Mono — data labels, units, timestamps, axis ticks (instrument feel).
+                   Served via Google Fonts CDN — see <head> links in HTML.
+   url() paths are resolved relative to THIS file (project root), so consumers
+   in subfolders (preview/, ui_kits/...) all reference fonts/ correctly.
+----------------------------------------------------------------------------- */
+@font-face { font-family: "Gilroy"; src: url("fonts/Gilroy-Light.ttf") format("truetype");
+  font-weight: 300; font-style: normal; font-display: swap; }
+@font-face { font-family: "Gilroy"; src: url("fonts/Gilroy-Regular.ttf") format("truetype");
+  font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Gilroy"; src: url("fonts/Gilroy-Medium.ttf") format("truetype");
+  font-weight: 500 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "Gilroy"; src: url("fonts/Gilroy-ExtraBold.ttf") format("truetype");
+  font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Gilroy"; src: url("fonts/Gilroy-Heavy.ttf") format("truetype");
+  font-weight: 800 900; font-style: normal; font-display: swap; }
+/* Italics (rarely used in UI) */
+@font-face { font-family: "Gilroy"; src: url("fonts/Gilroy-MediumItalic.ttf") format("truetype");
+  font-weight: 500; font-style: italic; font-display: swap; }
+@font-face { font-family: "Gilroy"; src: url("fonts/Gilroy-ExtraBoldItalic.ttf") format("truetype");
+  font-weight: 700 800; font-style: italic; font-display: swap; }
+
+:root {
+  /* ========================================================================
+     1. PALETTE — raw values. Use semantic tokens below in components.
+     ======================================================================== */
+
+  /* Neutrals — slightly cool slate, clinical but not cold ------------------ */
+  --slate-950: #0B1A1C;
+  --slate-900: #12282B;
+  --slate-800: #1D3A3E;
+  --slate-700: #2E4F54;
+  --slate-600: #4A656B;
+  --slate-500: #6B838A;
+  --slate-400: #93A6AC;
+  --slate-300: #C0CCD1;
+  --slate-200: #DCE4E7;
+  --slate-150: #E7ECEF;
+  --slate-100: #F0F4F5;
+  --slate-50:  #F6F9FA;
+  --white:     #FFFFFF;
+
+  /* Brand — deep petrol teal. Calm, medical, trustworthy. Never clashes with
+     the glucose status hues (red/green/amber) used for data. --------------- */
+  --teal-950: #062B2A;
+  --teal-900: #093E3B;
+  --teal-800: #0C5450;
+  --teal-700: #0F6B65;   /* primary interactive */
+  --teal-600: #14857D;
+  --teal-500: #1AA59B;
+  --teal-300: #7FCDC6;
+  --teal-100: #D5ECEA;
+  --teal-50:  #ECF6F5;
+
+  /* Glucose status — the clinical heart of the system.
+     Conventional CGM zones (mg/dL). Tints are for chart bands & fills. ------ */
+  --gluc-urgent-low: #B42318;   /* < 54  mg/dL  — urgente */
+  --gluc-low:        #E5484D;   /* 54–69 mg/dL  — baixa   */
+  --gluc-in-range:   #0E9F6E;   /* 70–180       — no alvo */
+  --gluc-high:       #E0A219;   /* 181–250      — alta    */
+  --gluc-very-high:  #DD6B20;   /* > 250        — muito alta */
+
+  --gluc-urgent-low-tint: #FBEAE8;
+  --gluc-low-tint:        #FCE9EA;
+  --gluc-in-range-tint:   #E3F5EC;
+  --gluc-in-range-band:   #E9F7F0;  /* AGP target band fill */
+  --gluc-high-tint:       #FBF1DA;
+  --gluc-very-high-tint:  #FBEBDD;
+
+  /* Support accents (non-status) ------------------------------------------- */
+  --info:  #2563C9;
+  --info-tint: #E5EDFB;
+
+  /* ========================================================================
+     2. SEMANTIC COLOR — reference these in components, not raw palette.
+     ======================================================================== */
+
+  /* Surfaces & lines */
+  --bg:            var(--slate-100);   /* app canvas */
+  --surface:       var(--white);       /* cards, panels */
+  --surface-sunken:var(--slate-50);    /* wells, inputs, table zebra */
+  --surface-inverse: var(--slate-900); /* dark panels, tooltips */
+  --border:        var(--slate-200);
+  --border-strong: var(--slate-300);
+  --border-faint:  var(--slate-150);
+
+  /* Foreground / text */
+  --fg:        var(--slate-900);   /* primary text & big numerals */
+  --fg-muted:  var(--slate-600);   /* secondary text */
+  --fg-subtle: var(--slate-500);   /* labels, captions, axis */
+  --fg-faint:  var(--slate-400);   /* disabled, placeholders */
+  --fg-on-dark: var(--slate-50);
+  --fg-on-brand: var(--white);
+
+  /* Brand / interactive */
+  --primary:        var(--teal-700);
+  --primary-hover:  var(--teal-800);
+  --primary-active: var(--teal-900);
+  --primary-tint:   var(--teal-50);
+  --primary-border: var(--teal-100);
+  --focus-ring:     color-mix(in oklab, var(--teal-600) 45%, transparent);
+  --link:           var(--teal-700);
+
+  /* ========================================================================
+     3. TYPOGRAPHY
+     ======================================================================== */
+  --font-sans: "Gilroy", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* Type scale (rem @ 16px root) — compact, dashboard-appropriate */
+  --text-2xs: 0.6875rem;  /* 11px — mono micro labels */
+  --text-xs:  0.75rem;    /* 12px — captions, axis */
+  --text-sm:  0.8125rem;  /* 13px — secondary UI */
+  --text-base:0.9375rem;  /* 15px — body / UI default */
+  --text-md:  1.0625rem;  /* 17px — emphasized body */
+  --text-lg:  1.3125rem;  /* 21px — card titles */
+  --text-xl:  1.75rem;    /* 28px — section heads */
+  --text-2xl: 2.25rem;    /* 36px — page titles */
+  --text-stat: 3rem;      /* 48px — stat numerals */
+  --text-hero: 5rem;      /* 80px — the current-glucose hero number */
+
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+  --fw-extrabold: 800;
+
+  --lh-tight: 1.05;
+  --lh-snug: 1.25;
+  --lh-normal: 1.5;
+
+  --tracking-tight: -0.02em;
+  --tracking-normal: 0;
+  --tracking-wide: 0.04em;
+  --tracking-label: 0.08em;   /* mono uppercase labels */
+
+  /* ========================================================================
+     4. SPACING — 4px base grid
+     ======================================================================== */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+  --sp-12: 48px;
+  --sp-16: 64px;
+
+  /* ========================================================================
+     5. RADIUS
+     ======================================================================== */
+  --radius-xs: 4px;    /* chips, ticks */
+  --radius-sm: 6px;    /* inputs, small buttons */
+  --radius-md: 10px;   /* buttons, badges */
+  --radius-lg: 14px;   /* cards */
+  --radius-xl: 20px;   /* hero panels */
+  --radius-pill: 999px;
+
+  /* ========================================================================
+     6. ELEVATION — soft, low, layered. No harsh drop shadows.
+     ======================================================================== */
+  --shadow-xs: 0 1px 2px rgba(11, 26, 28, 0.05);
+  --shadow-sm: 0 1px 3px rgba(11, 26, 28, 0.06), 0 1px 2px rgba(11, 26, 28, 0.04);
+  --shadow-md: 0 4px 12px rgba(11, 26, 28, 0.07), 0 1px 3px rgba(11, 26, 28, 0.05);
+  --shadow-lg: 0 12px 28px rgba(11, 26, 28, 0.10), 0 2px 6px rgba(11, 26, 28, 0.06);
+  --shadow-ring: inset 0 0 0 1px var(--border);
+
+  /* ========================================================================
+     7. MOTION
+     ======================================================================== */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 320ms;
+}
+
+/* ============================================================================
+   SEMANTIC TYPE CLASSES — apply directly or mirror in component styles.
+   ============================================================================ */
+.gl-page-title {
+  font-family: var(--font-sans);
+  font-weight: var(--fw-bold);
+  font-size: var(--text-2xl);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--tracking-tight);
+  color: var(--fg);
+}
+.gl-section-title {
+  font-family: var(--font-sans);
+  font-weight: var(--fw-bold);
+  font-size: var(--text-xl);
+  line-height: var(--lh-snug);
+  letter-spacing: var(--tracking-tight);
+  color: var(--fg);
+}
+.gl-card-title {
+  font-family: var(--font-sans);
+  font-weight: var(--fw-semibold);
+  font-size: var(--text-lg);
+  line-height: var(--lh-snug);
+  color: var(--fg);
+}
+.gl-body {
+  font-family: var(--font-sans);
+  font-weight: var(--fw-regular);
+  font-size: var(--text-base);
+  line-height: var(--lh-normal);
+  color: var(--fg-muted);
+}
+/* Big numerals — always tabular so digits don't jitter as readings update */
+.gl-stat {
+  font-family: var(--font-sans);
+  font-weight: var(--fw-extrabold);
+  font-size: var(--text-stat);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--tracking-tight);
+  font-variant-numeric: tabular-nums;
+  color: var(--fg);
+}
+.gl-hero-number {
+  font-family: var(--font-sans);
+  font-weight: var(--fw-extrabold);
+  font-size: var(--text-hero);
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+/* Mono label — the instrument-panel voice: units, axis, timestamps */
+.gl-label {
+  font-family: var(--font-mono);
+  font-weight: var(--fw-medium);
+  font-size: var(--text-2xs);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--fg-subtle);
+}
+.gl-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}

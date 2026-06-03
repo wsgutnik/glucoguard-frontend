@@ -1,1 +1,190 @@
 @import "tailwindcss";
+
+/* ============================================================================
+   GLICEMIA — Design Tokens (from design-system/colors_and_type.css)
+   ============================================================================ */
+
+/* ---- Fonts ---- */
+@font-face { font-family: "Gilroy"; src: url("/fonts/Gilroy-Light.ttf") format("truetype");
+  font-weight: 300; font-style: normal; font-display: swap; }
+@font-face { font-family: "Gilroy"; src: url("/fonts/Gilroy-Regular.ttf") format("truetype");
+  font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Gilroy"; src: url("/fonts/Gilroy-Medium.ttf") format("truetype");
+  font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "Gilroy"; src: url("/fonts/Gilroy-ExtraBold.ttf") format("truetype");
+  font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Gilroy"; src: url("/fonts/Gilroy-Heavy.ttf") format("truetype");
+  font-weight: 800; font-style: normal; font-display: swap; }
+
+:root {
+  /* Neutrals */
+  --slate-950: #0B1A1C;
+  --slate-900: #12282B;
+  --slate-800: #1D3A3E;
+  --slate-700: #2E4F54;
+  --slate-600: #4A656B;
+  --slate-500: #6B838A;
+  --slate-400: #93A6AC;
+  --slate-300: #C0CCD1;
+  --slate-200: #DCE4E7;
+  --slate-150: #E7ECEF;
+  --slate-100: #F0F4F5;
+  --slate-50:  #F6F9FA;
+  --white:     #FFFFFF;
+
+  /* Brand — petrol teal */
+  --teal-950: #062B2A;
+  --teal-900: #093E3B;
+  --teal-800: #0C5450;
+  --teal-700: #0F6B65;
+  --teal-600: #14857D;
+  --teal-500: #1AA59B;
+  --teal-300: #7FCDC6;
+  --teal-100: #D5ECEA;
+  --teal-50:  #ECF6F5;
+
+  /* Glucose status — sacred */
+  --gluc-urgent-low: #B42318;
+  --gluc-low:        #E5484D;
+  --gluc-in-range:   #0E9F6E;
+  --gluc-high:       #E0A219;
+  --gluc-very-high:  #DD6B20;
+
+  --gluc-urgent-low-tint: #FBEAE8;
+  --gluc-low-tint:        #FCE9EA;
+  --gluc-in-range-tint:   #E3F5EC;
+  --gluc-in-range-band:   #E9F7F0;
+  --gluc-high-tint:       #FBF1DA;
+  --gluc-very-high-tint:  #FBEBDD;
+
+  /* Semantic */
+  --bg:             var(--slate-100);
+  --surface:        var(--white);
+  --surface-sunken: var(--slate-50);
+  --surface-inverse:var(--slate-900);
+  --border:         var(--slate-200);
+  --border-strong:  var(--slate-300);
+  --border-faint:   var(--slate-150);
+
+  --fg:         var(--slate-900);
+  --fg-muted:   var(--slate-600);
+  --fg-subtle:  var(--slate-500);
+  --fg-faint:   var(--slate-400);
+
+  --primary:        var(--teal-700);
+  --primary-hover:  var(--teal-800);
+  --primary-active: var(--teal-900);
+  --primary-tint:   var(--teal-50);
+  --focus-ring:     color-mix(in oklab, var(--teal-600) 45%, transparent);
+
+  /* Typography */
+  --font-sans: "Gilroy", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* Spacing */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px;
+  --sp-5: 20px; --sp-6: 24px; --sp-8: 32px; --sp-10: 40px;
+
+  /* Radius */
+  --radius-sm: 6px; --radius-md: 10px; --radius-lg: 14px;
+  --radius-xl: 20px; --radius-pill: 999px;
+
+  /* Shadows */
+  --shadow-xs: 0 1px 2px rgba(11, 26, 28, 0.05);
+  --shadow-sm: 0 1px 3px rgba(11, 26, 28, 0.06), 0 1px 2px rgba(11, 26, 28, 0.04);
+  --shadow-md: 0 4px 12px rgba(11, 26, 28, 0.07), 0 1px 3px rgba(11, 26, 28, 0.05);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-base: 200ms;
+}
+
+/* ---- Base ---- */
+html { font-family: var(--font-sans); color: var(--fg); background: var(--bg); }
+body { margin: 0; }
+
+/* ---- Utility classes from design system ---- */
+.gl-hero-number {
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: clamp(3.5rem, 8vw, 5rem);
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.gl-stat {
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 1.75rem;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.gl-label {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-subtle);
+}
+
+.gl-body {
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+
+/* Glucose color utilities */
+.gluc-urgent-low { color: var(--gluc-urgent-low); }
+.gluc-low        { color: var(--gluc-low); }
+.gluc-in-range   { color: var(--gluc-in-range); }
+.gluc-high       { color: var(--gluc-high); }
+.gluc-very-high  { color: var(--gluc-very-high); }
+
+/* Card */
+.gl-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Button */
+.gl-btn {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  font-size: 0.8125rem;
+  padding: 8px 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--fg);
+  cursor: pointer;
+  transition: all var(--dur-base) var(--ease-out);
+}
+.gl-btn:hover { background: var(--surface-sunken); border-color: var(--border-strong); }
+.gl-btn:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.gl-btn-primary {
+  background: var(--primary);
+  color: white;
+  border-color: var(--primary);
+}
+.gl-btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+
+/* Status badge */
+.gl-badge {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 0.6875rem;
+  letter-spacing: 0.04em;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../colors_and_type.css">
+<style>
+  body { margin: 0; background: var(--surface); font-family: var(--font-sans); color: var(--fg); }
+  .wrap { padding: 22px 24px; display: flex; flex-direction: column; gap: 16px; }
+  .kicker { font-family: var(--font-mono); font-size: var(--text-2xs); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--fg-subtle); margin: 0; }
+  .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .badge { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px 5px 10px; border-radius: var(--radius-pill); font-size: var(--text-sm); font-weight: 600; }
+  .dot { width: 8px; height: 8px; border-radius: 999px; }
+  .b-low { background: var(--gluc-low-tint); color: #9e2b30; }
+  .b-low .dot { background: var(--gluc-low); }
+  .b-range { background: var(--gluc-in-range-tint); color: #0a7350; }
+  .b-range .dot { background: var(--gluc-in-range); }
+  .b-high { background: var(--gluc-high-tint); color: #966700; }
+  .b-high .dot { background: var(--gluc-high); }
+  .b-vhigh { background: var(--gluc-very-high-tint); color: #9c4710; }
+  .b-vhigh .dot { background: var(--gluc-very-high); }
+  .b-urgent { background: var(--gluc-urgent-low); color: #fff; }
+  .b-urgent .dot { background: #fff; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <p class="kicker">Estado da glicemia · chips</p>
+    <div class="row">
+      <span class="badge b-urgent"><span class="dot"></span>Muito baixa</span>
+      <span class="badge b-low"><span class="dot"></span>Baixa</span>
+      <span class="badge b-range"><span class="dot"></span>No alvo</span>
+      <span class="badge b-high"><span class="dot"></span>Alta</span>
+      <span class="badge b-vhigh"><span class="dot"></span>Muito alta</span>
+    </div>
+  </div>
+</body>
+</html>

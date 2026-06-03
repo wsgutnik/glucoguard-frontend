@@ -1,0 +1,7 @@
+<svg width="248" height="56" viewBox="0 0 248 56" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Glicemia">
+  
+  <text x="0" y="40" class="wm" fill="#12282B">Glicemia</text>
+  
+  <circle cx="218" cy="32" r="6" fill="#0E9F6E"></circle>
+  <circle cx="218" cy="32" r="10.5" fill="none" stroke="#0E9F6E" stroke-opacity="0.25" stroke-width="2.5"></circle>
+</svg>

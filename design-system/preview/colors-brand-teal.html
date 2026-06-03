@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../colors_and_type.css">
+<style>
+  body { margin: 0; background: var(--surface); font-family: var(--font-sans); }
+  .wrap { padding: 22px 24px; }
+  .kicker { font-family: var(--font-mono); font-size: var(--text-2xs); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--fg-subtle); margin: 0 0 14px; }
+  .ramp { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+  .cell { border-radius: var(--radius-sm); height: 60px; display: flex; align-items: flex-end; padding: 6px; }
+  .cap { font-family: var(--font-mono); font-size: 10px; margin-top: 5px; color: var(--fg-subtle); text-align: center; }
+  .hex { font-family: var(--font-mono); font-size: 9px; color: var(--fg-faint); text-align: center; }
+  .col { display: flex; flex-direction: column; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <p class="kicker">Marca · petrol teal (interativo)</p>
+    <div class="ramp">
+      <div class="col"><div class="cell" style="background:var(--teal-950)"></div><div class="cap">950</div></div>
+      <div class="col"><div class="cell" style="background:var(--teal-900)"></div><div class="cap">900</div></div>
+      <div class="col"><div class="cell" style="background:var(--teal-800)"></div><div class="cap">800</div></div>
+      <div class="col"><div class="cell" style="background:var(--teal-700)"></div><div class="cap">700·</div><div class="hex">#0F6B65</div></div>
+      <div class="col"><div class="cell" style="background:var(--teal-600)"></div><div class="cap">600</div></div>
+      <div class="col"><div class="cell" style="background:var(--teal-500)"></div><div class="cap">500</div></div>
+      <div class="col"><div class="cell" style="background:var(--teal-300)"></div><div class="cap">300</div></div>
+      <div class="col"><div class="cell" style="background:var(--teal-100)"></div><div class="cap">100</div></div>
+    </div>
+  </div>
+</body>
+</html>

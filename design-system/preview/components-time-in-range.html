@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../colors_and_type.css">
+<style>
+  body { margin: 0; background: var(--bg); font-family: var(--font-sans); color: var(--fg); }
+  .wrap { padding: 20px 22px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); padding: 18px 20px; display: flex; gap: 22px; align-items: center; }
+  .lbl { font-family: var(--font-mono); font-size: var(--text-2xs); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--fg-subtle); }
+  .bar { width: 56px; border-radius: 6px; overflow: hidden; display: flex; flex-direction: column; height: 150px; }
+  .seg { width: 100%; }
+  .legend { display: flex; flex-direction: column; gap: 9px; flex: 1; }
+  .li { display: flex; align-items: center; gap: 10px; }
+  .sw { width: 11px; height: 11px; border-radius: 3px; flex: none; }
+  .nm { font-size: var(--text-sm); color: var(--fg-muted); flex: 1; }
+  .pct { font-family: var(--font-mono); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--fg); }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div>
+        <div class="lbl" style="margin-bottom:8px">Tempo no alvo · 14d</div>
+        <div class="bar">
+          <div class="seg" style="height:4%;background:var(--gluc-very-high)"></div>
+          <div class="seg" style="height:18%;background:var(--gluc-high)"></div>
+          <div class="seg" style="height:68%;background:var(--gluc-in-range)"></div>
+          <div class="seg" style="height:7%;background:var(--gluc-low)"></div>
+          <div class="seg" style="height:3%;background:var(--gluc-urgent-low)"></div>
+        </div>
+      </div>
+      <div class="legend">
+        <div class="li"><span class="sw" style="background:var(--gluc-very-high)"></span><span class="nm">Muito alta</span><span class="pct">4%</span></div>
+        <div class="li"><span class="sw" style="background:var(--gluc-high)"></span><span class="nm">Alta</span><span class="pct">18%</span></div>
+        <div class="li"><span class="sw" style="background:var(--gluc-in-range)"></span><span class="nm">No alvo</span><span class="pct">68%</span></div>
+        <div class="li"><span class="sw" style="background:var(--gluc-low)"></span><span class="nm">Baixa</span><span class="pct">7%</span></div>
+        <div class="li"><span class="sw" style="background:var(--gluc-urgent-low)"></span><span class="nm">Muito baixa</span><span class="pct">3%</span></div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

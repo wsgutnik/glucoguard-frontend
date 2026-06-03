@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../colors_and_type.css">
+<style>
+  body { margin: 0; background: var(--surface); font-family: var(--font-sans); color: var(--fg); }
+  .wrap { padding: 20px 24px; }
+  .kicker { font-family: var(--font-mono); font-size: var(--text-2xs); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--fg-subtle); margin: 0 0 14px; }
+  .scale { display: flex; align-items: flex-end; gap: 14px; }
+  .item { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .bar { background: var(--teal-100); border: 1px solid var(--teal-300); border-radius: var(--radius-xs); }
+  .v { font-family: var(--font-mono); font-size: 10px; color: var(--fg-subtle); }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <p class="kicker">Espaçamento · grade base 4px</p>
+    <div class="scale">
+      <div class="item"><div class="bar" style="width:4px;height:4px"></div><div class="v">1·4</div></div>
+      <div class="item"><div class="bar" style="width:8px;height:8px"></div><div class="v">2·8</div></div>
+      <div class="item"><div class="bar" style="width:12px;height:12px"></div><div class="v">3·12</div></div>
+      <div class="item"><div class="bar" style="width:16px;height:16px"></div><div class="v">4·16</div></div>
+      <div class="item"><div class="bar" style="width:20px;height:20px"></div><div class="v">5·20</div></div>
+      <div class="item"><div class="bar" style="width:24px;height:24px"></div><div class="v">6·24</div></div>
+      <div class="item"><div class="bar" style="width:32px;height:32px"></div><div class="v">8·32</div></div>
+      <div class="item"><div class="bar" style="width:40px;height:40px"></div><div class="v">10·40</div></div>
+      <div class="item"><div class="bar" style="width:48px;height:48px"></div><div class="v">12·48</div></div>
+    </div>
+  </div>
+</body>
+</html>

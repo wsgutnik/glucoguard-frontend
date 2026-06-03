@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../colors_and_type.css">
+<style>
+  body { margin: 0; background: var(--surface); font-family: var(--font-sans); color: var(--fg); }
+  .wrap { padding: 20px 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 18px 22px; align-items: start; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .flbl { font-size: var(--text-sm); font-weight: 600; color: var(--fg); }
+  .input { font-family: var(--font-sans); font-size: var(--text-base); padding: 9px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--fg); }
+  .input::placeholder { color: var(--fg-faint); }
+  .input.focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--focus-ring); outline: none; }
+  .seg { display: inline-flex; background: var(--surface-sunken); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 3px; gap: 2px; }
+  .opt { font-size: var(--text-sm); font-weight: 600; padding: 6px 12px; border-radius: 7px; color: var(--fg-muted); cursor: pointer; }
+  .opt.on { background: var(--surface); color: var(--primary); box-shadow: var(--shadow-xs); }
+  .hint { font-family: var(--font-mono); font-size: 10px; color: var(--fg-faint); }
+  .toggle { width: 40px; height: 23px; border-radius: 999px; background: var(--primary); position: relative; }
+  .knob { position:absolute; top:2px; left:19px; width:19px; height:19px; border-radius:999px; background:#fff; box-shadow: var(--shadow-sm); }
+  .trow { display:flex; align-items:center; gap:12px; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="field">
+      <label class="flbl">Limite de alerta · baixa</label>
+      <input class="input" value="70 mg/dL">
+      <span class="hint">input · padrão</span>
+    </div>
+    <div class="field">
+      <label class="flbl">Limite de alerta · alta</label>
+      <input class="input focus" value="180 mg/dL">
+      <span class="hint">input · :focus</span>
+    </div>
+    <div class="field">
+      <label class="flbl">Período</label>
+      <div class="seg"><span class="opt">7d</span><span class="opt on">14d</span><span class="opt">30d</span><span class="opt">90d</span></div>
+      <span class="hint">segmented control</span>
+    </div>
+    <div class="field">
+      <label class="flbl">Alertas push</label>
+      <div class="trow"><div class="toggle"><div class="knob"></div></div><span style="font-size:var(--text-sm);color:var(--fg-muted)">Ativado</span></div>
+      <span class="hint">toggle</span>
+    </div>
+  </div>
+</body>
+</html>

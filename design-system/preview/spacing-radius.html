@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../colors_and_type.css">
+<style>
+  body { margin: 0; background: var(--surface); font-family: var(--font-sans); color: var(--fg); }
+  .wrap { padding: 20px 24px; }
+  .kicker { font-family: var(--font-mono); font-size: var(--text-2xs); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--fg-subtle); margin: 0 0 14px; }
+  .row { display: flex; gap: 18px; align-items: flex-end; }
+  .item { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .box { width: 70px; height: 56px; background: var(--teal-50); border: 1.5px solid var(--teal-500); }
+  .v { font-family: var(--font-mono); font-size: 10px; color: var(--fg-subtle); }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <p class="kicker">Raio de canto</p>
+    <div class="row">
+      <div class="item"><div class="box" style="border-radius:var(--radius-xs)"></div><div class="v">xs · 4 · chip</div></div>
+      <div class="item"><div class="box" style="border-radius:var(--radius-sm)"></div><div class="v">sm · 6 · input</div></div>
+      <div class="item"><div class="box" style="border-radius:var(--radius-md)"></div><div class="v">md · 10 · botão</div></div>
+      <div class="item"><div class="box" style="border-radius:var(--radius-lg)"></div><div class="v">lg · 14 · card</div></div>
+      <div class="item"><div class="box" style="border-radius:var(--radius-xl)"></div><div class="v">xl · 20 · hero</div></div>
+      <div class="item"><div class="box" style="border-radius:var(--radius-pill);width:56px"></div><div class="v">pill · 999</div></div>
+    </div>
+  </div>
+</body>
+</html>
