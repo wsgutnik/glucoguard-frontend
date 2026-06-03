@@ -1,0 +1,402 @@
+"use client";
+
+import { useEffect, useState, useCallback } from "react";
+import { useI18n } from "@/i18n/provider";
+import { Sidebar } from "@/components/Sidebar";
+import { LangSwitcher } from "@/components/LangSwitcher";
+import { API, glucoseColor } from "@/lib/api";
+
+type Period = "7" | "14" | "30" | "90";
+
+interface PeriodStats {
+  readings_count: number;
+  average: number;
+  min: number;
+  max: number;
+  std_dev?: number;
+  cv?: number;
+  time_in_range_pct: string;
+  estimated_a1c?: string;
+  gmi?: string;
+}
+
+interface DailyBucket {
+  date: string;
+  average: number;
+  min: number;
+  max: number;
+  count: number;
+  below_pct: number;
+  in_range_pct: number;
+  above_pct: number;
+}
+
+interface Pattern {
+  type: string;
+  description: string;
+  confidence?: number;
+  time_of_day?: string;
+}
+
+const PERIOD_KEYS: Record<Period, string> = {
+  "7": "last7days",
+  "14": "last14days",
+  "30": "last30days",
+  "90": "last90days",
+};
+
+export default function ReportsPage() {
+  const { t } = useI18n();
+  const [period, setPeriod] = useState<Period>("14");
+  const [stats, setStats] = useState<PeriodStats | null>(null);
+  const [dailyBuckets, setDailyBuckets] = useState<DailyBucket[]>([]);
+  const [patterns, setPatterns] = useState<Pattern[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchData = useCallback(async () => {
+    setLoading(true);
+    const endDate = new Date().toISOString();
+    const startDate = new Date(Date.now() - Number(period) * 24 * 60 * 60 * 1000).toISOString();
+
+    try {
+      const [readingsRes, patternsRes] = await Promise.all([
+        fetch(`${API}/readings?startDate=${startDate}&endDate=${endDate}`),
+        fetch(`${API}/patterns`),
+      ]);
+
+      if (readingsRes.ok) {
+        const readingsData = await readingsRes.json();
+        // Compute stats from readings
+        const readings: { value: number; time: string }[] = readingsData.readings || readingsData || [];
+        if (readings.length > 0) {
+          const values = readings.map((r) => r.value);
+          const avg = values.reduce((a, b) => a + b, 0) / values.length;
+          const min = Math.min(...values);
+          const max = Math.max(...values);
+          const variance = values.reduce((sum, v) => sum + (v - avg) ** 2, 0) / values.length;
+          const stdDev = Math.sqrt(variance);
+          const inRange = values.filter((v) => v >= 70 && v <= 180).length;
+          const tirPct = ((inRange / values.length) * 100).toFixed(1);
+          const gmiVal = (3.31 + 0.02392 * avg).toFixed(1);
+
+          setStats({
+            readings_count: values.length,
+            average: Math.round(avg),
+            min,
+            max,
+            std_dev: Math.round(stdDev),
+            cv: Math.round((stdDev / avg) * 100),
+            time_in_range_pct: tirPct,
+            estimated_a1c: gmiVal,
+            gmi: gmiVal,
+          });
+
+          // Build daily buckets
+          const bucketMap: Record<string, number[]> = {};
+          for (const r of readings) {
+            const day = new Date(r.time).toISOString().slice(0, 10);
+            if (!bucketMap[day]) bucketMap[day] = [];
+            bucketMap[day].push(r.value);
+          }
+
+          const buckets: DailyBucket[] = Object.entries(bucketMap)
+            .sort(([a], [b]) => a.localeCompare(b))
+            .map(([date, vals]) => {
+              const dayAvg = vals.reduce((a, b) => a + b, 0) / vals.length;
+              const below = vals.filter((v) => v < 70).length;
+              const above = vals.filter((v) => v > 180).length;
+              const inR = vals.length - below - above;
+              return {
+                date,
+                average: Math.round(dayAvg),
+                min: Math.min(...vals),
+                max: Math.max(...vals),
+                count: vals.length,
+                below_pct: (below / vals.length) * 100,
+                in_range_pct: (inR / vals.length) * 100,
+                above_pct: (above / vals.length) * 100,
+              };
+            });
+          setDailyBuckets(buckets);
+        } else {
+          setStats(null);
+          setDailyBuckets([]);
+        }
+      }
+
+      if (patternsRes.ok) {
+        const patternsData = await patternsRes.json();
+        setPatterns(patternsData.patterns || patternsData || []);
+      }
+    } catch {
+      // silently handle
+    } finally {
+      setLoading(false);
+    }
+  }, [period]);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  // SVG chart dimensions
+  const chartW = 700;
+  const chartH = 180;
+  const chartPad = 40;
+
+  function renderDailyAverageChart() {
+    if (dailyBuckets.length < 2) return null;
+
+    const vals = dailyBuckets.map((b) => b.average);
+    const min = Math.min(40, ...vals);
+    const max = Math.max(220, ...vals);
+    const range = max - min || 1;
+
+    const bandTop = chartH - chartPad - ((180 - min) / range) * (chartH - chartPad * 2);
+    const bandBot = chartH - chartPad - ((70 - min) / range) * (chartH - chartPad * 2);
+
+    const pathD = vals
+      .map((v, i) => {
+        const x = chartPad + (i / (vals.length - 1)) * (chartW - chartPad * 2);
+        const y = chartH - chartPad - ((v - min) / range) * (chartH - chartPad * 2);
+        return (i === 0 ? "M" : "L") + `${x},${y}`;
+      })
+      .join(" ");
+
+    return (
+      <svg viewBox={`0 0 ${chartW} ${chartH}`} style={{ width: "100%", height: "auto", display: "block" }}>
+        {/* Target band */}
+        <rect
+          x={chartPad}
+          y={Math.max(0, bandTop)}
+          width={chartW - chartPad * 2}
+          height={Math.max(0, bandBot - bandTop)}
+          fill="var(--gluc-in-range-band)"
+          rx={4}
+        />
+
+        {/* Grid lines */}
+        {[70, 120, 180].map((val) => {
+          const y = chartH - chartPad - ((val - min) / range) * (chartH - chartPad * 2);
+          return (
+            <g key={val}>
+              <line x1={chartPad} y1={y} x2={chartW - chartPad} y2={y} stroke="var(--border-faint)" strokeWidth={1} strokeDasharray="4,4" />
+              <text x={chartPad - 4} y={y + 4} textAnchor="end" fill="var(--fg-faint)" fontSize="10" fontFamily="var(--font-mono)">
+                {val}
+              </text>
+            </g>
+          );
+        })}
+
+        {/* Line */}
+        <path d={pathD} fill="none" stroke="var(--teal-700)" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
+
+        {/* Points */}
+        {vals.map((v, i) => {
+          const x = chartPad + (i / (vals.length - 1)) * (chartW - chartPad * 2);
+          const y = chartH - chartPad - ((v - min) / range) * (chartH - chartPad * 2);
+          return <circle key={i} cx={x} cy={y} r={3} fill={glucoseColor(v)} />;
+        })}
+
+        {/* Date labels */}
+        {dailyBuckets.map((b, i) => {
+          if (dailyBuckets.length > 14 && i % Math.ceil(dailyBuckets.length / 7) !== 0 && i !== dailyBuckets.length - 1) return null;
+          const x = chartPad + (i / (dailyBuckets.length - 1)) * (chartW - chartPad * 2);
+          return (
+            <text key={i} x={x} y={chartH - 8} textAnchor="middle" fill="var(--fg-faint)" fontSize="9" fontFamily="var(--font-mono)">
+              {b.date.slice(5)}
+            </text>
+          );
+        })}
+      </svg>
+    );
+  }
+
+  function renderTimeInRangeChart() {
+    if (dailyBuckets.length === 0) return null;
+
+    const barW = Math.max(8, Math.min(24, (chartW - chartPad * 2) / dailyBuckets.length - 2));
+    const totalW = dailyBuckets.length * (barW + 2) + chartPad * 2;
+
+    return (
+      <div style={{ overflowX: "auto" }}>
+        <svg viewBox={`0 0 ${Math.max(chartW, totalW)} ${chartH}`} style={{ width: "100%", minWidth: totalW, height: "auto", display: "block" }}>
+          {dailyBuckets.map((b, i) => {
+            const x = chartPad + i * (barW + 2);
+            const barH = chartH - chartPad * 2;
+            const belowH = (b.below_pct / 100) * barH;
+            const inRangeH = (b.in_range_pct / 100) * barH;
+            const aboveH = (b.above_pct / 100) * barH;
+
+            return (
+              <g key={i}>
+                {/* Below range (bottom) */}
+                <rect x={x} y={chartPad + inRangeH + aboveH} width={barW} height={belowH} fill="var(--gluc-low)" rx={2} opacity={0.85} />
+                {/* In range (middle) */}
+                <rect x={x} y={chartPad + aboveH} width={barW} height={inRangeH} fill="var(--gluc-in-range)" rx={2} opacity={0.85} />
+                {/* Above range (top) */}
+                <rect x={x} y={chartPad} width={barW} height={aboveH} fill="var(--gluc-high)" rx={2} opacity={0.85} />
+                {/* Date label */}
+                {(dailyBuckets.length <= 14 || i % Math.ceil(dailyBuckets.length / 7) === 0 || i === dailyBuckets.length - 1) && (
+                  <text x={x + barW / 2} y={chartH - 8} textAnchor="middle" fill="var(--fg-faint)" fontSize="9" fontFamily="var(--font-mono)">
+                    {b.date.slice(5)}
+                  </text>
+                )}
+              </g>
+            );
+          })}
+
+          {/* Legend */}
+          <circle cx={chartW - 200} cy={12} r={5} fill="var(--gluc-high)" opacity={0.85} />
+          <text x={chartW - 192} y={16} fill="var(--fg-subtle)" fontSize="10" fontFamily="var(--font-mono)">{t("aboveRange")}</text>
+          <circle cx={chartW - 120} cy={12} r={5} fill="var(--gluc-in-range)" opacity={0.85} />
+          <text x={chartW - 112} y={16} fill="var(--fg-subtle)" fontSize="10" fontFamily="var(--font-mono)">{t("inRange")}</text>
+          <circle cx={chartW - 50} cy={12} r={5} fill="var(--gluc-low)" opacity={0.85} />
+          <text x={chartW - 42} y={16} fill="var(--fg-subtle)" fontSize="10" fontFamily="var(--font-mono)">{t("belowRange")}</text>
+        </svg>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ display: "flex", minHeight: "100vh", background: "var(--bg)" }}>
+      <Sidebar />
+
+      <main style={{ marginLeft: 240, flex: 1, padding: 32, maxWidth: 1100 }}>
+        {/* Header */}
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 32 }}>
+          <div>
+            <h1 style={{ fontFamily: "var(--font-sans)", fontWeight: 700, fontSize: "1.75rem", color: "var(--fg)", letterSpacing: "-0.01em" }}>
+              {t("reportsTitle")}
+            </h1>
+            <p style={{ fontSize: "0.8125rem", color: "var(--fg-subtle)", marginTop: 4 }}>{t("reportsSubtitle")}</p>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+            <button className="gl-btn" onClick={() => alert("Export feature coming soon")} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+              <span>↓</span> {t("exportReport")}
+            </button>
+            <LangSwitcher />
+          </div>
+        </div>
+
+        {/* Period selector */}
+        <div style={{ display: "flex", gap: 4, marginBottom: 24, background: "var(--surface)", padding: 4, borderRadius: "var(--radius-md)", border: "1px solid var(--border)", width: "fit-content" }}>
+          {(["7", "14", "30", "90"] as Period[]).map((p) => (
+            <button
+              key={p}
+              onClick={() => setPeriod(p)}
+              className="gl-btn"
+              style={{
+                border: "none",
+                padding: "6px 14px",
+                fontSize: "0.8125rem",
+                background: period === p ? "var(--primary)" : "transparent",
+                color: period === p ? "white" : "var(--fg-muted)",
+                fontWeight: period === p ? 600 : 400,
+                borderRadius: "var(--radius-sm)",
+              }}
+            >
+              {t(PERIOD_KEYS[p])}
+            </button>
+          ))}
+        </div>
+
+        {loading ? (
+          <div style={{ textAlign: "center", padding: 64 }}>
+            <div style={{ fontSize: "2rem", marginBottom: 12, animation: "pulse 2s infinite" }}>◌</div>
+            <p className="gl-body">{t("loadingData")}</p>
+          </div>
+        ) : !stats ? (
+          <div style={{ textAlign: "center", padding: 64 }}>
+            <div style={{ fontSize: "2rem", marginBottom: 12 }}>—</div>
+            <p className="gl-body">{t("noDataForPeriod")}</p>
+          </div>
+        ) : (
+          <>
+            {/* Stats Grid */}
+            <div style={{ marginBottom: 24 }}>
+              <p className="gl-label" style={{ marginBottom: 12 }}>{t("glucoseStats").toUpperCase()}</p>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 12 }}>
+                {[
+                  { label: t("average"), value: `${stats.average}`, unit: "mg/dL" },
+                  { label: t("minMax"), value: `${stats.min} / ${stats.max}`, unit: "mg/dL" },
+                  { label: t("timeInRange"), value: stats.time_in_range_pct, unit: "%" },
+                  { label: t("readings"), value: `${stats.readings_count}`, unit: "" },
+                  ...(stats.std_dev !== undefined ? [{ label: t("stdDev"), value: `${stats.std_dev}`, unit: "mg/dL" }] : []),
+                  ...(stats.cv !== undefined ? [{ label: t("cv"), value: `${stats.cv}`, unit: "%" }] : []),
+                  ...(stats.estimated_a1c ? [{ label: t("estimatedA1c"), value: stats.estimated_a1c, unit: "%" }] : []),
+                ].map((item) => (
+                  <div key={item.label} className="gl-card" style={{ padding: 20 }}>
+                    <p className="gl-label" style={{ marginBottom: 8 }}>{item.label}</p>
+                    <p className="gl-stat" style={{ color: "var(--fg)" }}>
+                      {item.value}
+                      {item.unit && (
+                        <span style={{ fontFamily: "var(--font-mono)", fontWeight: 500, fontSize: "0.6875rem", letterSpacing: "0.06em", color: "var(--fg-subtle)", marginLeft: 6 }}>
+                          {item.unit.toUpperCase()}
+                        </span>
+                      )}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Daily Average Chart */}
+            <div className="gl-card" style={{ padding: 20, marginBottom: 24 }}>
+              <p className="gl-label" style={{ marginBottom: 16 }}>{t("dailyAverageGlucose").toUpperCase()}</p>
+              {renderDailyAverageChart()}
+            </div>
+
+            {/* Time in Range Chart */}
+            <div className="gl-card" style={{ padding: 20, marginBottom: 24 }}>
+              <p className="gl-label" style={{ marginBottom: 16 }}>{t("timeInRangeBreakdown").toUpperCase()}</p>
+              {renderTimeInRangeChart()}
+            </div>
+
+            {/* Pattern Insights */}
+            {patterns.length > 0 && (
+              <div style={{ marginBottom: 24 }}>
+                <p className="gl-label" style={{ marginBottom: 12 }}>{t("patternInsights").toUpperCase()}</p>
+                <div style={{ display: "grid", gap: 12 }}>
+                  {patterns.map((p, i) => (
+                    <div key={i} className="gl-card" style={{ padding: 20, display: "flex", alignItems: "flex-start", gap: 16 }}>
+                      <div style={{
+                        width: 36, height: 36, borderRadius: "var(--radius-md)",
+                        background: "var(--primary-tint)", display: "flex",
+                        alignItems: "center", justifyContent: "center",
+                        fontSize: "1rem", flexShrink: 0,
+                      }}>
+                        {p.type === "meal_spike" ? "🍽" : p.type === "exercise" ? "🏃" : p.type === "sleep" ? "🌙" : "📊"}
+                      </div>
+                      <div style={{ flex: 1 }}>
+                        <p style={{ fontSize: "0.875rem", fontWeight: 600, color: "var(--fg)", marginBottom: 4 }}>
+                          {p.type.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase())}
+                          {p.time_of_day && (
+                            <span style={{ fontWeight: 400, color: "var(--fg-subtle)", marginLeft: 8 }}>
+                              {p.time_of_day}
+                            </span>
+                          )}
+                        </p>
+                        <p className="gl-body" style={{ fontSize: "0.8125rem" }}>{p.description}</p>
+                      </div>
+                      {p.confidence !== undefined && (
+                        <span className="gl-badge" style={{ background: "var(--primary-tint)", color: "var(--primary)", flexShrink: 0 }}>
+                          {Math.round(p.confidence * 100)}%
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
+        )}
+
+        {/* Footer */}
+        <p style={{ textAlign: "center", fontSize: "0.6875rem", color: "var(--fg-faint)", marginTop: 40 }}>
+          Glicemia · {t("footerText")} · {new Date().getFullYear()}
+        </p>
+      </main>
+    </div>
+  );
+}

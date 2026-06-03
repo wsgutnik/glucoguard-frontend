@@ -1,18 +1,26 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useI18n } from "@/i18n/provider";
 
-const NAV_ITEMS = ["dashboard", "reports", "alerts", "devices", "settings"] as const;
+const NAV_ITEMS = ["dashboard", "reports", "alerts", "meals", "devices", "settings"] as const;
 const NAV_ICONS: Record<string, string> = {
   dashboard: "⊞",
   reports: "⬒",
   alerts: "⟡",
+  meals: "◉",
   devices: "◎",
   settings: "⚙",
 };
 
 export function Sidebar() {
   const { t } = useI18n();
+  const pathname = usePathname();
+
+  function isActive(item: string): boolean {
+    if (item === "dashboard") return pathname === "/";
+    return pathname === `/${item}`;
+  }
 
   return (
     <aside
@@ -67,7 +75,7 @@ export function Sidebar() {
       {/* Nav */}
       <nav style={{ flex: 1, padding: "0 12px" }}>
         {NAV_ITEMS.map((item) => {
-          const isActive = item === "dashboard";
+          const active = isActive(item);
           return (
             <a
               key={item}
@@ -79,9 +87,9 @@ export function Sidebar() {
                 padding: "10px 12px",
                 borderRadius: "var(--radius-md)",
                 textDecoration: "none",
-                color: isActive ? "var(--primary)" : "var(--fg-muted)",
-                background: isActive ? "var(--primary-tint)" : "transparent",
-                fontWeight: isActive ? 600 : 400,
+                color: active ? "var(--primary)" : "var(--fg-muted)",
+                background: active ? "var(--primary-tint)" : "transparent",
+                fontWeight: active ? 600 : 400,
                 fontSize: "0.875rem",
                 marginBottom: 2,
                 transition: "all var(--dur-base) var(--ease-out)",

@@ -188,3 +188,19 @@ body { margin: 0; }
   align-items: center;
   gap: 6px;
 }
+
+/* Animations */
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Mobile responsive */
+@media (max-width: 768px) {
+  .gl-sidebar { display: none !important; }
+  .gl-main { margin-left: 0 !important; padding: 16px !important; }
+}
