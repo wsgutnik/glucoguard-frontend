@@ -54,10 +54,17 @@ const PERIOD_KEYS: Record<Period, string> = {
   "90": "last90days",
 };
 
+interface Reading {
+  value: number;
+  time: string;
+  trend?: string;
+}
+
 export default function ReportsPage() {
   const { t } = useI18n();
   const [period, setPeriod] = useState<Period>("14");
   const [stats, setStats] = useState<PeriodStats | null>(null);
+  const [readings, setReadings] = useState<Reading[]>([]);
   const [dailyBuckets, setDailyBuckets] = useState<DailyBucket[]>([]);
   const [patterns, setPatterns] = useState<Pattern[]>([]);
   const [impactRanking, setImpactRanking] = useState<ImpactRankingItem[]>([]);
@@ -98,11 +105,13 @@ export default function ReportsPage() {
       if (readingsRes.ok) {
         const readingsData = await readingsRes.json();
         // Compute stats from readings
-        const readings: { value: number; time: string }[] = (readingsData.readings || readingsData || []).map((r: any) => ({
+        const readingsArray: Reading[] = (readingsData.readings || readingsData || []).map((r: any) => ({
           value: r.value,
           time: r.display_time || r.time || r.system_time,
+          trend: r.trend,
         }));
-        if (readings.length > 0) {
+        setReadings(readingsArray);
+        if (readingsArray.length > 0) {
           const values = readings.map((r) => r.value);
           const avg = values.reduce((a, b) => a + b, 0) / values.length;
           const min = Math.min(...values);
@@ -127,7 +136,7 @@ export default function ReportsPage() {
 
           // Build daily buckets
           const bucketMap: Record<string, number[]> = {};
-          for (const r of readings) {
+          for (const r of readingsArray) {
             const day = new Date(r.time).toISOString().slice(0, 10);
             if (!bucketMap[day]) bucketMap[day] = [];
             bucketMap[day].push(r.value);
@@ -177,6 +186,17 @@ export default function ReportsPage() {
   const chartW = 700;
   const chartH = 180;
   const chartPad = 40;
+
+  function exportCsv(readingsToExport: Reading[]) {
+    const rows = [["time", "value_mg_dl", "trend"], ...readingsToExport.map(r => [r.time, String(r.value), r.trend || ""])];
+    const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `glucoguard-readings-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
 
   function renderDailyAverageChart() {
     if (dailyBuckets.length < 2) return null;
@@ -306,7 +326,7 @@ export default function ReportsPage() {
             <p style={{ fontSize: "0.8125rem", color: "var(--fg-subtle)", marginTop: 4 }}>{t("reportsSubtitle")}</p>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-            <button className="gl-btn" onClick={() => alert("Export feature coming soon")} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <button className="gl-btn" onClick={() => exportCsv(readings)} disabled={readings.length === 0} style={{ display: "flex", alignItems: "center", gap: 6, opacity: readings.length === 0 ? 0.5 : 1, cursor: readings.length === 0 ? "not-allowed" : "pointer" }}>
               <span>↓</span> {t("exportReport")}
             </button>
             <LangSwitcher />
