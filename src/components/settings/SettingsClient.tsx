@@ -30,7 +30,7 @@ export interface Settings {
 }
 
 const DEFAULT_SETTINGS: Settings = {
-  thresholds: { urgentLow: 55, low: 70, high: 180, urgentHigh: 250 },
+  thresholds: { urgentLow: 55, low: 70, high: 250, urgentHigh: 350 },
   notifications: { whatsapp: true, urgentOnly: false, cooldownMinutes: 15 },
   guidanceTemplates: {},
   display: { unit: "mg/dL", timeFormat: "12h", chartRange: 6 },
@@ -48,10 +48,12 @@ interface RemoteSettings {
 export function useSettings() {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState(false);
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    // local display/patient prefs
+    // local display/patient prefs — applied immediately, independent of the fetch,
+    // so an offline backend still yields defaults + local prefs
     const stored = localStorage.getItem(STORAGE_KEY);
     let local: Partial<Settings> = {};
     if (stored) {
@@ -61,21 +63,22 @@ export function useSettings() {
         // ignore
       }
     }
+    setSettings((s) => ({
+      ...s,
+      ...(local.display ? { display: local.display } : {}),
+      ...(local.patient ? { patient: local.patient } : {}),
+    }));
+
     // backend truth for thresholds/notifications/templates
     fetch(`${API}/settings`)
       .then((r) => (r.ok ? (r.json() as Promise<RemoteSettings>) : null))
       .then((remote) => {
+        if (!remote) return;
         setSettings((s) => ({
           ...s,
-          ...(local.display ? { display: local.display } : {}),
-          ...(local.patient ? { patient: local.patient } : {}),
-          ...(remote
-            ? {
-                thresholds: remote.thresholds ?? s.thresholds,
-                notifications: { ...s.notifications, ...remote.notifications },
-                guidanceTemplates: remote.guidanceTemplates ?? s.guidanceTemplates,
-              }
-            : {}),
+          thresholds: remote.thresholds ?? s.thresholds,
+          notifications: { ...s.notifications, ...remote.notifications },
+          guidanceTemplates: remote.guidanceTemplates ?? s.guidanceTemplates,
         }));
       })
       .catch(() => {
@@ -113,8 +116,9 @@ export function useSettings() {
       STORAGE_KEY,
       JSON.stringify({ display: settings.display, patient: settings.patient })
     );
+    setSaveError(false);
     try {
-      await fetch(`${API}/settings`, {
+      const res = await fetch(`${API}/settings`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -123,15 +127,19 @@ export function useSettings() {
           guidanceTemplates: settings.guidanceTemplates,
         }),
       });
+      if (!res.ok) {
+        setSaveError(true);
+        return;
+      }
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
     } catch {
-      /* show nothing; next load falls back */
+      setSaveError(true);
     }
   }
 
   return {
-    settings, saved, loaded,
+    settings, saved, saveError, loaded,
     updateSettings, updateThresholds, updateNotifications, updateGuidance, updateDisplay, updatePatient, save,
   };
 }
@@ -189,7 +197,15 @@ export default function SettingsPage() {
         />
 
         {/* Save */}
-        <div className="gl-save-bar">
+        <div className="gl-save-bar" style={{ gap: 12, alignItems: "center" }}>
+          {hook.saveError && (
+            <span
+              role="alert"
+              style={{ color: "var(--gluc-urgent-low)", fontSize: "0.875rem", fontWeight: 500 }}
+            >
+              {l.saveError}
+            </span>
+          )}
           <button
             onClick={hook.save}
             className={`gl-btn gl-btn-save ${hook.saved ? "gl-btn-saved" : ""}`}
@@ -238,6 +254,7 @@ export interface SettingsLabels {
   target: string;
   save: string;
   saved: string;
+  saveError: string;
   disclaimer: string;
   dexcomConnection: string;
   connected: string;
@@ -282,6 +299,7 @@ function getLabels(locale: string): SettingsLabels {
       target: "Target glucose",
       save: "Save Settings",
       saved: "Saved!",
+      saveError: "Save failed — try again",
       disclaimer: "ICR and ISF values are for educational reference only. Always consult your endocrinologist.",
       dexcomConnection: "DEXCOM CONNECTION",
       connected: "Connected",
@@ -323,6 +341,7 @@ function getLabels(locale: string): SettingsLabels {
       target: "Glicose alvo",
       save: "Salvar",
       saved: "Salvo!",
+      saveError: "Erro ao salvar — tente novamente",
       disclaimer: "Valores de ICR e ISF são apenas referência educacional. Sempre consulte seu endocrinologista.",
       dexcomConnection: "CONEXÃO DEXCOM",
       connected: "Conectado",
