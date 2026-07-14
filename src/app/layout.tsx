@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { I18nProvider } from "@/i18n/provider";
+import { AuthGate } from "@/components/AuthGate";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -21,7 +22,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body>
-        <I18nProvider>{children}</I18nProvider>
+        <AuthGate>
+          <I18nProvider>{children}</I18nProvider>
+        </AuthGate>
       </body>
     </html>
   );

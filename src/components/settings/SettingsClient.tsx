@@ -144,6 +144,14 @@ export function useSettings() {
   };
 }
 
+async function handleLogout() {
+  try {
+    await fetch(`${API}/auth/logout`, { method: "POST" });
+  } finally {
+    window.location.reload();
+  }
+}
+
 export default function SettingsPage() {
   const { locale } = useI18n();
   const hook = useSettings();
@@ -211,6 +219,24 @@ export default function SettingsPage() {
             className={`gl-btn gl-btn-save ${hook.saved ? "gl-btn-saved" : ""}`}
           >
             {hook.saved ? `✓ ${l.saved}` : l.save}
+          </button>
+        </div>
+
+        {/* Logout */}
+        <div style={{ textAlign: "center", marginTop: 8 }}>
+          <button
+            onClick={handleLogout}
+            style={{
+              background: "none",
+              border: "none",
+              padding: 0,
+              color: "var(--fg-faint)",
+              fontSize: "0.8125rem",
+              cursor: "pointer",
+              textDecoration: "underline",
+            }}
+          >
+            {locale === "pt" ? "Sair" : "Logout"}
           </button>
         </div>
       </main>
