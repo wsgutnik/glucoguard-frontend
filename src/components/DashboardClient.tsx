@@ -8,6 +8,7 @@ import { MobileNav } from "@/components/MobileNav";
 import { GlucoseHero } from "@/components/GlucoseHero";
 import { SparklineChart } from "@/components/SparklineChart";
 import { StatsGrid } from "@/components/StatsGrid";
+import { PumpIobCard } from "@/components/PumpIobCard";
 import LatestMealTracker from "@/components/LatestMealTracker";
 import { API } from "@/lib/api";
 import { type Dashboard, fmtTime, fmtTimeShort, trendArrow, glucoseClass, toUtcIso } from "@/lib/api";
@@ -23,7 +24,7 @@ const TREND_KEYS: Record<string, string> = {
 };
 
 export default function DashboardClient({ data }: { data: Dashboard | null }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [snoozes, setSnoozes] = useState<Snooze[]>([]);
 
   useEffect(() => {
@@ -58,7 +59,7 @@ export default function DashboardClient({ data }: { data: Dashboard | null }) {
     );
   }
 
-  const { latest_reading, recent_readings, today_stats, connection } = data;
+  const { latest_reading, recent_readings, today_stats, connection, pump } = data;
   const latestSnoozeUntil = snoozes.length > 0
     ? snoozes.reduce((max, s) => (s.until_ts > max ? s.until_ts : max), snoozes[0].until_ts)
     : null;
@@ -167,6 +168,22 @@ export default function DashboardClient({ data }: { data: Dashboard | null }) {
               {t("todayStats").toUpperCase()}
             </p>
             <StatsGrid stats={today_stats} t={t} />
+          </div>
+        )}
+
+        {/* Pump IOB card (Tandem Mobi) — informational only, hidden entirely
+            when there's no fresh pump data (backend returns pump: null when
+            no status row exists or the IOB reading is stale > 60min). */}
+        {pump && (
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))",
+              gap: 12,
+              marginBottom: 24,
+            }}
+          >
+            <PumpIobCard pump={pump} locale={locale} t={t} />
           </div>
         )}
 

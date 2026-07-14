@@ -196,6 +196,19 @@ export const dictionaries = {
     impactUnavailableTitle: "Analysis unavailable",
     impactUnavailableDesc: "Not enough readings in the window.",
 
+    // Pump (Tandem Mobi) — informational only, no dosing advice
+    pumpIobLabel: "Active insulin",
+    pumpLastBolusLabel: "last bolus",
+    pumpAtLabel: "at",
+    pumpModeSleep: "sleep",
+    pumpModeExercise: "exercise",
+    pumpInformativeCaption: "Informational — not a dosing recommendation",
+    pumpBolusStripTitle: "Insulin",
+    pumpBolusIobWasLabel: "IOB was",
+    pumpBolusAutomaticShort: "auto.",
+    pumpBolusManualShort: "manual",
+    pumpBolusCorrectionShort: "correction",
+
     // Devices
     devicesTitle: "Devices",
     devicesSubtitle: "Device connections and sync status",
@@ -407,6 +420,19 @@ export const dictionaries = {
     impactAnalyzing: "Analisando...",
     impactUnavailableTitle: "Análise indisponível",
     impactUnavailableDesc: "Sem leituras suficientes no período.",
+
+    // Pump (Tandem Mobi) — apenas informativo, sem recomendação de dose
+    pumpIobLabel: "Insulina ativa",
+    pumpLastBolusLabel: "último bolus",
+    pumpAtLabel: "às",
+    pumpModeSleep: "sono",
+    pumpModeExercise: "exercício",
+    pumpInformativeCaption: "Informativo — não é recomendação de dose",
+    pumpBolusStripTitle: "Insulina",
+    pumpBolusIobWasLabel: "IOB era",
+    pumpBolusAutomaticShort: "autom.",
+    pumpBolusManualShort: "manual",
+    pumpBolusCorrectionShort: "correção",
 
     // Devices
     devicesTitle: "Dispositivos",

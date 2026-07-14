@@ -7,7 +7,7 @@ import FoodDigestionTimeline from "@/components/FoodDigestionTimeline";
 import { Sidebar } from "@/components/Sidebar";
 import { MobileNav } from "@/components/MobileNav";
 import { LangSwitcher } from "@/components/LangSwitcher";
-import { API, fmtTime, glucoseColor } from "@/lib/api";
+import { API, fmtTime, fmtUnits, glucoseColor, type Bolus } from "@/lib/api";
 
 /* ------------------------------------------------------------------ */
 /*  Types                                                              */
@@ -435,17 +435,59 @@ function GlucoseCurveChart({
 }
 
 /* ------------------------------------------------------------------ */
+/*  Bolus context strip (Tandem Mobi) — informational only             */
+/* ------------------------------------------------------------------ */
+
+function BolusStrip({
+  boluses,
+  locale,
+  t,
+}: {
+  boluses: Bolus[];
+  locale: string;
+  t: (key: string) => string;
+}) {
+  if (boluses.length === 0) return null;
+
+  return (
+    <div className="gl-card" style={{ padding: "16px 20px", marginBottom: 16 }}>
+      <p className="gl-label" style={{ marginBottom: 10 }}>
+        {t("pumpBolusStripTitle").toUpperCase()}
+      </p>
+      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+        {boluses.map((b) => {
+          const units = b.delivered_units ?? b.requested_units;
+          if (units == null) return null;
+          return (
+            <p key={b.id} style={{ fontSize: "0.8125rem", color: "var(--fg-muted)" }}>
+              💉 {fmtUnits(units, locale)}u {t("pumpAtLabel")} {fmtTime(b.started_at)}
+              {b.iob_at_bolus != null && (
+                <> · {t("pumpBolusIobWasLabel")} {fmtUnits(b.iob_at_bolus, locale)}u</>
+              )}
+              {" · "}
+              {b.is_automatic ? t("pumpBolusAutomaticShort") : t("pumpBolusManualShort")}
+              {b.is_correction ? <> · {t("pumpBolusCorrectionShort")}</> : null}
+            </p>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /*  Page component                                                     */
 /* ------------------------------------------------------------------ */
 
 export default function MealDetailPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const params = useParams();
   const id = params.id as string;
 
   const [data, setData] = useState<MealImpactResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [boluses, setBoluses] = useState<Bolus[]>([]);
 
   useEffect(() => {
     if (!id) return;
@@ -461,6 +503,35 @@ export default function MealDetailPage() {
   }, [id]);
 
   const meal = data?.meal;
+
+  // Bolus context (Tandem Mobi): boluses within +/-90min of the meal time.
+  // Resilient by design — an older backend without /pump/boluses (404), a
+  // network failure, or simply no boluses in range must all silently render
+  // nothing rather than crash or show an error state.
+  useEffect(() => {
+    const mealTime = meal ? mealTimestamp(meal) : "";
+    if (!mealTime) return;
+    const mealEpoch = new Date(mealTime).getTime();
+    if (!Number.isFinite(mealEpoch)) return;
+
+    const WINDOW_MS = 90 * 60 * 1000;
+    const start = new Date(mealEpoch - WINDOW_MS).toISOString();
+    const end = new Date(mealEpoch + WINDOW_MS).toISOString();
+
+    let cancelled = false;
+    fetch(`${API}/pump/boluses?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`)
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error("pump boluses fetch failed"))))
+      .then((json) => {
+        if (!cancelled && Array.isArray(json?.boluses)) setBoluses(json.boluses);
+      })
+      .catch(() => {
+        if (!cancelled) setBoluses([]);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [meal]);
   const impact = data?.impact;
   const curve = data?.glucose_curve || [];
   const similar = data?.similar_meals || [];
@@ -665,6 +736,9 @@ export default function MealDetailPage() {
                 )}
               </div>
             </div>
+
+            {/* Bolus context strip (Tandem Mobi) — informational only */}
+            <BolusStrip boluses={boluses} locale={locale} t={t} />
 
             {/* Pending state */}
             {pending && (() => {

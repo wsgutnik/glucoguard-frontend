@@ -32,6 +32,39 @@ export interface Stats {
   cv?: number;
 }
 
+export interface PumpLastBolus {
+  units: number;
+  at: string;
+}
+
+// Tandem Mobi pump snapshot — informational only, no dosing advice. Null
+// when there's no pump_status row yet or the last IOB reading is stale
+// (backend enforces > 60min staleness → null); the frontend must hide the
+// IOB card entirely in that case rather than show a stale/zero value.
+export interface PumpStatus {
+  iob: number;
+  iob_time: string;
+  user_mode: string | null;
+  last_bolus: PumpLastBolus | null;
+}
+
+// A single row from pump_boluses, as returned by GET /pump/boluses.
+export interface Bolus {
+  id: number;
+  pump_serial: string;
+  seq_num: number;
+  bolus_id: number | null;
+  requested_units: number | null;
+  delivered_units: number | null;
+  carbs_g: number | null;
+  bg_entered: number | null;
+  iob_at_bolus: number | null;
+  is_correction: number;
+  is_automatic: number;
+  started_at: string;
+  completed_at: string | null;
+}
+
 export interface Dashboard {
   latest_reading: LatestReading | null;
   recent_readings: Reading[];
@@ -41,6 +74,7 @@ export interface Dashboard {
     connected: boolean;
     expires_at: string;
   };
+  pump: PumpStatus | null;
 }
 
 export function glucoseColor(value: number): string {
@@ -115,4 +149,14 @@ export function fmtTimeShort(iso: string): string {
       hour: "2-digit", minute: "2-digit", timeZone: "America/Los_Angeles", hour12: false,
     });
   } catch { return iso; }
+}
+
+// 1-decimal insulin-unit formatting, locale-aware (pt-BR uses a comma
+// decimal separator — "2,5", en-US uses a period — "2.5"). Pass the
+// I18nProvider's `locale` ("pt" | "en").
+export function fmtUnits(value: number, locale: string): string {
+  return value.toLocaleString(locale === "pt" ? "pt-BR" : "en-US", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
 }
