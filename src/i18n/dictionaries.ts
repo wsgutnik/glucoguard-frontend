@@ -109,6 +109,16 @@ export const dictionaries = {
     critical: "Critical",
     warning: "Warning",
     info: "Info",
+    snoozeAll: "Snooze all",
+    snoozeNote: "Urgent low always alerts",
+    snooze30m: "30 min",
+    snooze1h: "1 h",
+    snooze2h: "2 h",
+    snooze8h: "8 h",
+    snoozeAllType: "All",
+    snoozedUntil: "Snoozed until",
+    snoozeTooltip: "Snooze",
+    cancelSnooze: "Cancel snooze",
 
     // Meals
     mealsTitle: "Meals",
@@ -293,6 +303,16 @@ export const dictionaries = {
     critical: "Crítico",
     warning: "Aviso",
     info: "Info",
+    snoozeAll: "Silenciar tudo",
+    snoozeNote: "Baixa urgente sempre alerta",
+    snooze30m: "30 min",
+    snooze1h: "1 h",
+    snooze2h: "2 h",
+    snooze8h: "8 h",
+    snoozeAllType: "Todos",
+    snoozedUntil: "Silenciado até",
+    snoozeTooltip: "Silenciar",
+    cancelSnooze: "Cancelar silenciamento",
 
     // Meals
     mealsTitle: "Refeições",

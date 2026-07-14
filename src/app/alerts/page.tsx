@@ -5,7 +5,7 @@ import { useI18n } from "@/i18n/provider";
 import { Sidebar } from "@/components/Sidebar";
 import { MobileNav } from "@/components/MobileNav";
 import { LangSwitcher } from "@/components/LangSwitcher";
-import { API, glucoseColor, fmtTime } from "@/lib/api";
+import { API, glucoseColor, fmtTime, toUtcIso } from "@/lib/api";
 
 type AlertFilter = "all" | "low" | "high" | "urgent";
 
@@ -18,6 +18,11 @@ interface GlucoseAlert {
   severity: "critical" | "warning" | "info";
 }
 
+interface Snooze {
+  alert_type: string | null;
+  until_ts: string;
+}
+
 const ALERT_ICONS: Record<string, string> = {
   low: "↓",
   urgent_low: "⇓",
@@ -25,6 +30,14 @@ const ALERT_ICONS: Record<string, string> = {
   urgent_high: "⇑",
   rapid_drop: "⤵",
   rapid_rise: "⤴",
+};
+
+const SNOOZE_OPTIONS = [30, 60, 120, 480];
+const SNOOZE_LABEL_KEYS: Record<number, string> = {
+  30: "snooze30m",
+  60: "snooze1h",
+  120: "snooze2h",
+  480: "snooze8h",
 };
 
 function severityColor(severity: string): { bg: string; fg: string } {
@@ -44,6 +57,43 @@ function alertTypeCategory(type: string): "low" | "high" | "urgent" {
   return "high";
 }
 
+function alertKey(a: GlucoseAlert): string {
+  return a.id || `${a.timestamp}-${a.value}`;
+}
+
+function DurationMenu({ onPick }: { onPick: (minutes: number) => void }) {
+  const { t } = useI18n();
+  return (
+    <div
+      className="gl-card"
+      style={{
+        position: "absolute",
+        top: "calc(100% + 4px)",
+        right: 0,
+        zIndex: 10,
+        padding: 6,
+        display: "flex",
+        gap: 4,
+        boxShadow: "var(--shadow-md, var(--shadow-sm))",
+      }}
+    >
+      {SNOOZE_OPTIONS.map((m) => (
+        <button
+          key={m}
+          type="button"
+          className="gl-btn gl-btn-compact"
+          onClick={(e) => {
+            e.stopPropagation();
+            onPick(m);
+          }}
+        >
+          {t(SNOOZE_LABEL_KEYS[m])}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export default function AlertsPage() {
   const { t } = useI18n();
   const locale = typeof window !== "undefined" ? (localStorage.getItem("gl-lang") || "pt") : "pt";
@@ -52,6 +102,8 @@ export default function AlertsPage() {
   const [loading, setLoading] = useState(true);
   const [lastRefresh, setLastRefresh] = useState<Date | null>(null);
   const [newAlertIds, setNewAlertIds] = useState<Set<string>>(new Set());
+  const [snoozes, setSnoozes] = useState<Snooze[]>([]);
+  const [openMenu, setOpenMenu] = useState<string | null>(null);
 
   useEffect(() => {
     async function fetchAlerts() {
@@ -74,6 +126,7 @@ export default function AlertsPage() {
             setTimeout(() => setNewAlertIds(new Set()), 5000);
           }
           setAlerts(incoming);
+          setSnoozes(data.snoozes || []);
           setLastRefresh(new Date());
         }
       } catch {
@@ -87,6 +140,38 @@ export default function AlertsPage() {
     const interval = setInterval(fetchAlerts, 30000);
     return () => clearInterval(interval);
   }, []);
+
+  async function snooze(alertType: string | null, minutes: number) {
+    setOpenMenu(null);
+    try {
+      const r = await fetch(`${API}/alerts/snooze`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ alert_type: alertType, minutes }),
+      });
+      if (r.ok) setSnoozes((await r.json()).snoozes || []);
+    } catch {
+      // silently handle
+    }
+  }
+
+  async function cancelSnooze(alertType: string | null) {
+    try {
+      const r = await fetch(`${API}/alerts/snooze`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ alert_type: alertType }),
+      });
+      if (r.ok) setSnoozes((await r.json()).snoozes || []);
+    } catch {
+      // silently handle
+    }
+  }
+
+  function typeLabel(type: string | null): string {
+    if (!type) return t("snoozeAllType");
+    return type.toLowerCase().replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase());
+  }
 
   const filtered = useMemo(() => {
     if (filter === "all") return alerts;
@@ -143,8 +228,46 @@ export default function AlertsPage() {
               )}
             </div>
           </div>
-          <LangSwitcher />
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <div style={{ position: "relative" }}>
+              <button
+                type="button"
+                className="gl-btn"
+                onClick={() => setOpenMenu(openMenu === "header" ? null : "header")}
+              >
+                🔕 {t("snoozeAll")}
+              </button>
+              {openMenu === "header" && (
+                <DurationMenu onPick={(m) => snooze(null, m)} />
+              )}
+            </div>
+            <LangSwitcher />
+          </div>
         </div>
+
+        {/* Active snoozes */}
+        {snoozes.length > 0 && (
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginBottom: 24 }}>
+            {snoozes.map((s) => (
+              <span
+                key={s.alert_type ?? "all"}
+                className="gl-badge"
+                style={{ background: "var(--surface-sunken)", color: "var(--fg-muted)", gap: 8 }}
+              >
+                🔕 {typeLabel(s.alert_type)} {locale === "pt" ? "até" : "until"} {fmtTime(toUtcIso(s.until_ts))}
+                <button
+                  type="button"
+                  onClick={() => cancelSnooze(s.alert_type)}
+                  aria-label={t("cancelSnooze")}
+                  style={{ background: "none", border: "none", cursor: "pointer", color: "inherit", fontSize: "0.75rem", padding: 0, lineHeight: 1 }}
+                >
+                  ✕
+                </button>
+              </span>
+            ))}
+            <span style={{ fontSize: "0.6875rem", color: "var(--fg-faint)" }}>{t("snoozeNote")}</span>
+          </div>
+        )}
 
         {/* Alert Statistics */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 12, marginBottom: 24 }}>
@@ -275,6 +398,24 @@ export default function AlertsPage() {
                       {fmtTime(alert.timestamp)}
                     </p>
                   </div>
+
+                  {/* Snooze */}
+                  {alert.type !== "urgent_low" && (
+                    <div style={{ position: "relative", flexShrink: 0 }}>
+                      <button
+                        type="button"
+                        className="gl-btn gl-btn-compact"
+                        aria-label={t("snoozeTooltip")}
+                        title={t("snoozeTooltip")}
+                        onClick={() => setOpenMenu(openMenu === alertKey(alert) ? null : alertKey(alert))}
+                      >
+                        🔕
+                      </button>
+                      {openMenu === alertKey(alert) && (
+                        <DurationMenu onPick={(m) => snooze(alert.type.toUpperCase(), m)} />
+                      )}
+                    </div>
+                  )}
                 </div>
               );
             })}

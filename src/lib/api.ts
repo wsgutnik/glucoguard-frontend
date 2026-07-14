@@ -90,6 +90,17 @@ export function trendArrow(trend: string): string {
   return map[trend] || "—";
 }
 
+// SQLite datetime('now', '+N minutes') returns "YYYY-MM-DD HH:MM:SS" in UTC
+// with no timezone suffix. new Date() would treat that as local time, so
+// normalize to an ISO string with a trailing "Z" before formatting.
+export function toUtcIso(ts: string): string {
+  if (!ts) return ts;
+  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(ts)) {
+    return ts.replace(" ", "T") + "Z";
+  }
+  return ts;
+}
+
 export function fmtTime(iso: string): string {
   try {
     return new Date(iso).toLocaleTimeString("en-US", {

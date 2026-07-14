@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useI18n } from "@/i18n/provider";
 import { Sidebar } from "@/components/Sidebar";
 import { LangSwitcher } from "@/components/LangSwitcher";
@@ -9,7 +10,12 @@ import { SparklineChart } from "@/components/SparklineChart";
 import { StatsGrid } from "@/components/StatsGrid";
 import LatestMealTracker from "@/components/LatestMealTracker";
 import { API } from "@/lib/api";
-import { type Dashboard, fmtTime, fmtTimeShort, trendArrow, glucoseClass } from "@/lib/api";
+import { type Dashboard, fmtTime, fmtTimeShort, trendArrow, glucoseClass, toUtcIso } from "@/lib/api";
+
+interface Snooze {
+  alert_type: string | null;
+  until_ts: string;
+}
 
 const TREND_KEYS: Record<string, string> = {
   doubleUp: "risingVeryFast", singleUp: "risingFast", fortyFiveUp: "rising",
@@ -18,6 +24,24 @@ const TREND_KEYS: Record<string, string> = {
 
 export default function DashboardClient({ data }: { data: Dashboard | null }) {
   const { t } = useI18n();
+  const [snoozes, setSnoozes] = useState<Snooze[]>([]);
+
+  useEffect(() => {
+    async function fetchSnoozes() {
+      try {
+        const res = await fetch(`${API}/alerts?hours=1`);
+        if (res.ok) {
+          const d = await res.json();
+          setSnoozes(d.snoozes || []);
+        }
+      } catch {
+        // silently handle
+      }
+    }
+    fetchSnoozes();
+    const interval = setInterval(fetchSnoozes, 60000);
+    return () => clearInterval(interval);
+  }, []);
 
   if (!data) {
     return (
@@ -35,6 +59,9 @@ export default function DashboardClient({ data }: { data: Dashboard | null }) {
   }
 
   const { latest_reading, recent_readings, today_stats, connection } = data;
+  const latestSnoozeUntil = snoozes.length > 0
+    ? snoozes.reduce((max, s) => (s.until_ts > max ? s.until_ts : max), snoozes[0].until_ts)
+    : null;
 
   return (
     <div className="gl-page">
@@ -47,11 +74,20 @@ export default function DashboardClient({ data }: { data: Dashboard | null }) {
             <h1 style={{ fontFamily: "var(--font-sans)", fontWeight: 700, fontSize: "1.75rem", color: "var(--fg)", letterSpacing: "-0.01em" }}>
               {t("dashboard")}
             </h1>
-            <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 4 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 4, flexWrap: "wrap" }}>
               <span style={{ width: 8, height: 8, borderRadius: 4, background: connection.connected ? "var(--gluc-in-range)" : "var(--gluc-low)", display: "inline-block" }} />
               <span style={{ fontSize: "0.8125rem", color: "var(--fg-subtle)" }}>
                 {connection.connected ? t("connected") : t("disconnected")} · Dexcom G7
               </span>
+              {latestSnoozeUntil && (
+                <a
+                  href="/alerts"
+                  className="gl-badge"
+                  style={{ background: "var(--surface-sunken)", color: "var(--fg-muted)", textDecoration: "none" }}
+                >
+                  🔕 {t("snoozedUntil")} {fmtTime(toUtcIso(latestSnoozeUntil))}
+                </a>
+              )}
             </div>
           </div>
           <LangSwitcher />
