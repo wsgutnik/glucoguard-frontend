@@ -9,6 +9,13 @@ import { MobileNav } from "@/components/MobileNav";
 import { LangSwitcher } from "@/components/LangSwitcher";
 import { API, fmtTime, fmtUnits, glucoseColor, type Bolus } from "@/lib/api";
 
+/** Sum of delivered_units across a bolus list, ignoring rows with no
+ * delivered amount recorded (requested-only rows don't count toward a
+ * real-world ICR — only insulin that actually went in). */
+function totalDeliveredUnits(boluses: Bolus[]): number {
+  return boluses.reduce((sum, b) => sum + (b.delivered_units ?? 0), 0);
+}
+
 /* ------------------------------------------------------------------ */
 /*  Types                                                              */
 /* ------------------------------------------------------------------ */
@@ -440,14 +447,24 @@ function GlucoseCurveChart({
 
 function BolusStrip({
   boluses,
+  carbsG,
   locale,
   t,
 }: {
   boluses: Bolus[];
+  // Meal's estimated/logged carbs, if any — used only to compute an
+  // informational "effective ICR for this meal" line, never a dosing
+  // suggestion.
+  carbsG?: number | null;
   locale: string;
   t: (key: string) => string;
 }) {
   if (boluses.length === 0) return null;
+
+  const deliveredTotal = totalDeliveredUnits(boluses);
+  const effectiveIcr = carbsG != null && carbsG > 0 && deliveredTotal > 0
+    ? carbsG / deliveredTotal
+    : null;
 
   return (
     <div className="gl-card" style={{ padding: "16px 20px", marginBottom: 16 }}>
@@ -471,6 +488,11 @@ function BolusStrip({
           );
         })}
       </div>
+      {effectiveIcr != null && (
+        <p style={{ fontSize: "0.8125rem", color: "var(--fg-subtle)", marginTop: 8, paddingTop: 8, borderTop: "1px solid var(--border-faint)" }}>
+          {t("mealIcrEffectiveLabel")}: <strong style={{ color: "var(--fg)" }}>{fmtUnits(effectiveIcr, locale)} {t("reportsIcrUnit")}</strong>
+        </p>
+      )}
     </div>
   );
 }
@@ -738,7 +760,7 @@ export default function MealDetailPage() {
             </div>
 
             {/* Bolus context strip (Tandem Mobi) — informational only */}
-            <BolusStrip boluses={boluses} locale={locale} t={t} />
+            <BolusStrip boluses={boluses} carbsG={meal.estimated_carbs} locale={locale} t={t} />
 
             {/* Pending state */}
             {pending && (() => {

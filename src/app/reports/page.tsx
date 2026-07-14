@@ -5,7 +5,7 @@ import { useI18n } from "@/i18n/provider";
 import { Sidebar } from "@/components/Sidebar";
 import { MobileNav } from "@/components/MobileNav";
 import { LangSwitcher } from "@/components/LangSwitcher";
-import { API, glucoseColor } from "@/lib/api";
+import { API, glucoseColor, fmtUnits } from "@/lib/api";
 
 type Period = "7" | "14" | "30" | "90";
 
@@ -47,6 +47,34 @@ interface ImpactRankingItem {
   avg_recovery_min: number | null;
 }
 
+// Real-world ICR observed in practice, grouped by meal type — informational
+// only, never a dosing suggestion. Shape matches GET /insights/icr.
+interface IcrGroup {
+  meal_type: string;
+  observations: number;
+  avg_effective_icr: number;
+  avg_rise: number | null;
+  avg_delivered_units: number;
+}
+
+// Per-night overnight glucose summary (21:00-07:00). Shape matches
+// GET /insights/overnight.
+interface OvernightNight {
+  date: string;
+  insufficient: boolean;
+  readings_count: number;
+  avg_glucose: number | null;
+  min: number | null;
+  max: number | null;
+  time_in_range_pct: number | null;
+  lows_count: number;
+  start_glucose: number | null;
+  end_glucose: number | null;
+  basal_units_total: number;
+}
+
+const KNOWN_MEAL_TYPES = ["breakfast", "lunch", "dinner", "snack"];
+
 const PERIOD_KEYS: Record<Period, string> = {
   "7": "last7days",
   "14": "last14days",
@@ -61,7 +89,7 @@ interface Reading {
 }
 
 export default function ReportsPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [period, setPeriod] = useState<Period>("14");
   const [stats, setStats] = useState<PeriodStats | null>(null);
   const [readings, setReadings] = useState<Reading[]>([]);
@@ -70,6 +98,18 @@ export default function ReportsPage() {
   const [impactRanking, setImpactRanking] = useState<ImpactRankingItem[]>([]);
   const [impactLoading, setImpactLoading] = useState(true);
   const [loading, setLoading] = useState(true);
+
+  // Real ICR insights — resilient to a 404 (older backend) or network
+  // failure: `hidden` stays true and the whole section renders nothing,
+  // never a crash or an empty shell.
+  const [icrGroups, setIcrGroups] = useState<IcrGroup[]>([]);
+  const [icrLoading, setIcrLoading] = useState(true);
+  const [icrHidden, setIcrHidden] = useState(false);
+
+  // Overnight (14 nights) insights — same resilience contract as ICR above.
+  const [overnightNights, setOvernightNights] = useState<OvernightNight[]>([]);
+  const [overnightLoading, setOvernightLoading] = useState(true);
+  const [overnightHidden, setOvernightHidden] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -90,6 +130,70 @@ export default function ReportsPage() {
     fetchImpactRanking();
     return () => { cancelled = true; };
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function fetchIcrInsights() {
+      setIcrLoading(true);
+      try {
+        const res = await fetch(`${API}/insights/icr`);
+        if (!res.ok) {
+          if (!cancelled) setIcrHidden(true);
+          return;
+        }
+        const data = await res.json();
+        if (!cancelled) setIcrGroups(Array.isArray(data.groups) ? data.groups : []);
+      } catch {
+        if (!cancelled) setIcrHidden(true);
+      } finally {
+        if (!cancelled) setIcrLoading(false);
+      }
+    }
+    fetchIcrInsights();
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function fetchOvernightInsights() {
+      setOvernightLoading(true);
+      try {
+        const res = await fetch(`${API}/insights/overnight`);
+        if (!res.ok) {
+          if (!cancelled) setOvernightHidden(true);
+          return;
+        }
+        const data = await res.json();
+        if (!cancelled) setOvernightNights(Array.isArray(data.nights) ? data.nights : []);
+      } catch {
+        if (!cancelled) setOvernightHidden(true);
+      } finally {
+        if (!cancelled) setOvernightLoading(false);
+      }
+    }
+    fetchOvernightInsights();
+    return () => { cancelled = true; };
+  }, []);
+
+  function mealTypeLabel(mealType: string): string {
+    return KNOWN_MEAL_TYPES.includes(mealType) ? t(mealType) : t("mealTypeUnknown");
+  }
+
+  // "YYYY-MM-DD" -> "dd/MM", parsed from the string directly (not via
+  // `new Date()`) so there's no local-timezone shift around midnight.
+  function fmtNightDate(dateStr: string): string {
+    const parts = dateStr.split("-");
+    if (parts.length !== 3) return dateStr;
+    const [, month, day] = parts;
+    return `${day}/${month}`;
+  }
+
+  function driftArrow(start: number, end: number): string {
+    const diff = end - start;
+    if (diff > 0) return `↗ +${diff}`;
+    if (diff < 0) return `↘ ${diff}`;
+    return "→";
+  }
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -515,6 +619,126 @@ export default function ReportsPage() {
             </div>
           )}
         </div>
+
+        {/* Real ICR per meal — informational only, never a dosing suggestion */}
+        {!icrHidden && (
+          <div style={{ marginBottom: 24 }}>
+            <p className="gl-label" style={{ marginBottom: 12 }}>{t("reportsIcrTitle").toUpperCase()}</p>
+            {icrLoading ? (
+              <div className="gl-card" style={{ padding: 32, textAlign: "center" }}>
+                <p className="gl-body">{t("loadingData")}</p>
+              </div>
+            ) : icrGroups.length === 0 ? (
+              <div className="gl-card" style={{ padding: 32, textAlign: "center" }}>
+                <p className="gl-body">{t("reportsIcrEmpty")}</p>
+              </div>
+            ) : (
+              <div className="gl-card" style={{ padding: 0, overflow: "hidden" }}>
+                <div style={{ overflowX: "auto" }}>
+                  <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 480 }}>
+                    <thead>
+                      <tr style={{ borderBottom: "1px solid var(--border)" }}>
+                        <th className="gl-label" style={{ textAlign: "left", padding: "10px 16px" }}>{t("reportsIcrColMealType").toUpperCase()}</th>
+                        <th className="gl-label" style={{ textAlign: "right", padding: "10px 16px" }}>{t("reportsIcrColIcr").toUpperCase()}</th>
+                        <th className="gl-label" style={{ textAlign: "right", padding: "10px 16px" }}>{t("reportsIcrColRise").toUpperCase()}</th>
+                        <th className="gl-label" style={{ textAlign: "right", padding: "10px 16px" }}>{t("reportsIcrColN").toUpperCase()}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {icrGroups.map((g) => (
+                        <tr key={g.meal_type} style={{ borderBottom: "1px solid var(--border-faint)" }}>
+                          <td style={{ padding: "10px 16px", fontWeight: 600, color: "var(--fg)" }}>
+                            {mealTypeLabel(g.meal_type)}
+                          </td>
+                          <td style={{ padding: "10px 16px", textAlign: "right", fontVariantNumeric: "tabular-nums", color: "var(--fg)" }}>
+                            {fmtUnits(g.avg_effective_icr, locale)} {t("reportsIcrUnit")}
+                          </td>
+                          <td style={{ padding: "10px 16px", textAlign: "right", fontVariantNumeric: "tabular-nums", color: "var(--fg-muted)" }}>
+                            {g.avg_rise != null ? `+${g.avg_rise} mg/dL` : "—"}
+                          </td>
+                          <td style={{ padding: "10px 16px", textAlign: "right", fontVariantNumeric: "tabular-nums", color: "var(--fg-subtle)" }}>
+                            {g.observations}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p style={{ padding: "12px 16px", fontSize: "0.6875rem", color: "var(--fg-faint)", borderTop: "1px solid var(--border-faint)" }}>
+                  {t("reportsIcrCaption")}
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Overnight (14 nights) — informational only */}
+        {!overnightHidden && (
+          <div style={{ marginBottom: 24 }}>
+            <p className="gl-label" style={{ marginBottom: 12 }}>{t("reportsOvernightTitle").toUpperCase()}</p>
+            {overnightLoading ? (
+              <div className="gl-card" style={{ padding: 32, textAlign: "center" }}>
+                <p className="gl-body">{t("loadingData")}</p>
+              </div>
+            ) : overnightNights.length === 0 ? (
+              <div className="gl-card" style={{ padding: 32, textAlign: "center" }}>
+                <p className="gl-body">{t("reportsOvernightEmpty")}</p>
+              </div>
+            ) : (
+              <div className="gl-card" style={{ padding: 0, overflow: "hidden" }}>
+                <div style={{ overflowX: "auto" }}>
+                  <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 480 }}>
+                    <thead>
+                      <tr style={{ borderBottom: "1px solid var(--border)" }}>
+                        <th className="gl-label" style={{ textAlign: "left", padding: "10px 16px" }}>{t("reportsOvernightColDate").toUpperCase()}</th>
+                        <th className="gl-label" style={{ textAlign: "right", padding: "10px 16px" }}>{t("reportsOvernightColAvg").toUpperCase()}</th>
+                        <th className="gl-label" style={{ textAlign: "right", padding: "10px 16px" }}>{t("reportsOvernightColTir").toUpperCase()}</th>
+                        <th className="gl-label" style={{ textAlign: "right", padding: "10px 16px" }}></th>
+                        <th className="gl-label" style={{ textAlign: "right", padding: "10px 16px" }}>{t("reportsOvernightColDrift").toUpperCase()}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {overnightNights.map((n) => (
+                        <tr key={n.date} style={{ borderBottom: "1px solid var(--border-faint)" }}>
+                          <td style={{ padding: "10px 16px", fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: "var(--fg-subtle)" }}>
+                            {fmtNightDate(n.date)}
+                          </td>
+                          {n.insufficient ? (
+                            <td colSpan={4} style={{ padding: "10px 16px", textAlign: "center", fontSize: "0.8125rem", color: "var(--fg-faint)", fontStyle: "italic" }}>
+                              {t("reportsOvernightInsufficient")}
+                            </td>
+                          ) : (
+                            <>
+                              <td style={{ padding: "10px 16px", textAlign: "right", fontVariantNumeric: "tabular-nums", color: glucoseColor(n.avg_glucose ?? 0) }}>
+                                {n.avg_glucose}
+                              </td>
+                              <td style={{ padding: "10px 16px", textAlign: "right", fontVariantNumeric: "tabular-nums", color: "var(--fg)" }}>
+                                {n.time_in_range_pct}%
+                              </td>
+                              <td style={{ padding: "10px 16px", textAlign: "right" }}>
+                                {n.lows_count > 0 && (
+                                  <span
+                                    className="gl-badge"
+                                    style={{ background: "var(--gluc-low-tint)", color: "var(--gluc-low)" }}
+                                  >
+                                    {n.lows_count} {n.lows_count === 1 ? t("reportsOvernightLowSingular") : t("reportsOvernightLowPlural")}
+                                  </span>
+                                )}
+                              </td>
+                              <td style={{ padding: "10px 16px", textAlign: "right", fontVariantNumeric: "tabular-nums", color: "var(--fg-muted)" }}>
+                                {n.start_glucose != null && n.end_glucose != null ? driftArrow(n.start_glucose, n.end_glucose) : "—"}
+                              </td>
+                            </>
+                          )}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Footer */}
         <p style={{ textAlign: "center", fontSize: "0.6875rem", color: "var(--fg-faint)", marginTop: 40 }}>

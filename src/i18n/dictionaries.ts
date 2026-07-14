@@ -96,6 +96,27 @@ export const dictionaries = {
     impactObservationsShort: "x",
     impactPeakLabel: "mg/dL peak",
     impactRecoveredIn: "recovered in {dur}",
+    mealTypeUnknown: "Other",
+
+    // Reports — real ICR & overnight analysis (informational only)
+    reportsIcrTitle: "Real ICR per meal",
+    reportsIcrCaption: "Informational — bring to your endocrinologist; don't adjust the pump on your own.",
+    reportsIcrEmpty: "Not enough meals with a recorded bolus yet.",
+    reportsIcrColMealType: "Meal",
+    reportsIcrColIcr: "Effective ICR",
+    reportsIcrColRise: "Avg rise",
+    reportsIcrColN: "n",
+    reportsIcrUnit: "g/u",
+    reportsOvernightTitle: "Overnight (14 nights)",
+    reportsOvernightEmpty: "Not enough overnight data yet.",
+    reportsOvernightInsufficient: "insufficient data",
+    reportsOvernightLowSingular: "low",
+    reportsOvernightLowPlural: "lows",
+    reportsOvernightColDate: "Date",
+    reportsOvernightColAvg: "Avg",
+    reportsOvernightColTir: "TIR",
+    reportsOvernightColDrift: "Drift",
+    mealIcrEffectiveLabel: "Effective ICR for this meal",
 
     // Alerts
     alertsTitle: "Alerts",
@@ -321,8 +342,29 @@ export const dictionaries = {
     impactObservationsShort: "x",
     impactPeakLabel: "mg/dL pico",
     impactRecoveredIn: "recuperou em {dur}",
+    mealTypeUnknown: "Outro",
 
-    // Alerts
+    // Relatórios — ICR real e análise de madrugada (apenas informativo)
+    reportsIcrTitle: "ICR real por refeição",
+    reportsIcrCaption: "Informativo — leve ao endocrinologista; não ajuste a bomba por conta própria.",
+    reportsIcrEmpty: "Ainda não há refeições suficientes com bolus registrado.",
+    reportsIcrColMealType: "Refeição",
+    reportsIcrColIcr: "ICR efetivo",
+    reportsIcrColRise: "Subida média",
+    reportsIcrColN: "n",
+    reportsIcrUnit: "g/u",
+    reportsOvernightTitle: "Madrugadas (14 noites)",
+    reportsOvernightEmpty: "Ainda não há dados suficientes de madrugada.",
+    reportsOvernightInsufficient: "dados insuficientes",
+    reportsOvernightLowSingular: "baixa",
+    reportsOvernightLowPlural: "baixas",
+    reportsOvernightColDate: "Data",
+    reportsOvernightColAvg: "Média",
+    reportsOvernightColTir: "TIR",
+    reportsOvernightColDrift: "Variação",
+    mealIcrEffectiveLabel: "ICR efetivo desta refeição",
+
+    // Alertas
     alertsTitle: "Alertas",
     alertsSubtitle: "Alertas de glicose e notificações",
     allAlerts: "Todos",
