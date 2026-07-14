@@ -16,7 +16,7 @@ const API = "/api/glucacon";
 
 export interface Settings {
   thresholds: { urgentLow: number; low: number; high: number; urgentHigh: number };
-  notifications: { whatsapp: boolean; urgentOnly: boolean; cooldownMinutes: number };
+  notifications: { whatsapp: boolean; urgentOnly: boolean };
   guidanceTemplates: Record<string, string>;
   display: { unit: "mg/dL" | "mmol/L"; timeFormat: "12h" | "24h"; chartRange: number };
   patient: {
@@ -31,7 +31,7 @@ export interface Settings {
 
 const DEFAULT_SETTINGS: Settings = {
   thresholds: { urgentLow: 55, low: 70, high: 250, urgentHigh: 350 },
-  notifications: { whatsapp: true, urgentOnly: false, cooldownMinutes: 15 },
+  notifications: { whatsapp: true, urgentOnly: false },
   guidanceTemplates: {},
   display: { unit: "mg/dL", timeFormat: "12h", chartRange: 6 },
   patient: { name: "Sarah", icr_breakfast: "", icr_lunch: "", icr_dinner: "", isf: "", target: "100" },
@@ -236,7 +236,6 @@ export interface SettingsLabels {
   notifications: string;
   whatsapp: string;
   urgentOnly: string;
-  cooldown: string;
   guidance: string;
   guidanceHint: string;
   rapidRise: string;
@@ -281,7 +280,6 @@ function getLabels(locale: string): SettingsLabels {
       notifications: "NOTIFICATIONS",
       whatsapp: "WhatsApp alerts",
       urgentOnly: "Urgent alerts only",
-      cooldown: "Cooldown (minutes)",
       guidance: "SARAH'S GUIDANCE MESSAGES",
       guidanceHint: "Placeholders: {value} = glucose, {trend} = direction, {mealRef} = probable meal cause",
       rapidRise: "Rapid Rise",
@@ -323,7 +321,6 @@ function getLabels(locale: string): SettingsLabels {
       notifications: "NOTIFICAÇÕES",
       whatsapp: "Alertas WhatsApp",
       urgentOnly: "Apenas alertas urgentes",
-      cooldown: "Intervalo entre alertas (min)",
       guidance: "MENSAGENS DE ORIENTAÇÃO PRA SARAH",
       guidanceHint: "Curingas: {value} = glicose, {trend} = tendência, {mealRef} = provável causa (refeição)",
       rapidRise: "Subida Rápida",

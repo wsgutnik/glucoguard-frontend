@@ -3,8 +3,8 @@
 import { type SettingsLabels } from "./SettingsClient";
 
 interface Props {
-  notifications: { whatsapp: boolean; urgentOnly: boolean; cooldownMinutes: number };
-  onUpdate: (n: Partial<{ whatsapp: boolean; urgentOnly: boolean; cooldownMinutes: number }>) => void;
+  notifications: { whatsapp: boolean; urgentOnly: boolean };
+  onUpdate: (n: Partial<{ whatsapp: boolean; urgentOnly: boolean }>) => void;
   labels: SettingsLabels;
 }
 
@@ -44,19 +44,6 @@ export function NotificationSection({ notifications, onUpdate, labels }: Props) 
             <span className="gl-switch-thumb" />
           </button>
         </label>
-
-        <div className="gl-field">
-          <label className="gl-field-label">{labels.cooldown}</label>
-          <div className="gl-field-input-row">
-            <input
-              type="number"
-              value={notifications.cooldownMinutes}
-              onChange={(e) => onUpdate({ cooldownMinutes: Number(e.target.value) })}
-              className="gl-input gl-input-sm"
-            />
-            <span className="gl-field-unit">min</span>
-          </div>
-        </div>
       </div>
     </section>
   );
