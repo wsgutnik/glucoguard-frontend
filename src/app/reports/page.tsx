@@ -39,6 +39,14 @@ interface Pattern {
   time_of_day?: string;
 }
 
+interface ImpactRankingItem {
+  label: string;
+  meal_type?: string | null;
+  observations: number;
+  avg_rise: number;
+  avg_recovery_min: number | null;
+}
+
 const PERIOD_KEYS: Record<Period, string> = {
   "7": "last7days",
   "14": "last14days",
@@ -52,7 +60,29 @@ export default function ReportsPage() {
   const [stats, setStats] = useState<PeriodStats | null>(null);
   const [dailyBuckets, setDailyBuckets] = useState<DailyBucket[]>([]);
   const [patterns, setPatterns] = useState<Pattern[]>([]);
+  const [impactRanking, setImpactRanking] = useState<ImpactRankingItem[]>([]);
+  const [impactLoading, setImpactLoading] = useState(true);
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function fetchImpactRanking() {
+      setImpactLoading(true);
+      try {
+        const res = await fetch(`${API}/meals/impact-ranking`);
+        if (res.ok) {
+          const data = await res.json();
+          if (!cancelled) setImpactRanking(data.ranking || []);
+        }
+      } catch {
+        // silently handle
+      } finally {
+        if (!cancelled) setImpactLoading(false);
+      }
+    }
+    fetchImpactRanking();
+    return () => { cancelled = true; };
+  }, []);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -395,6 +425,63 @@ export default function ReportsPage() {
             )}
           </>
         )}
+
+        {/* Villains & friends — food impact ranking */}
+        <div style={{ marginBottom: 24 }}>
+          <p className="gl-label" style={{ marginBottom: 12 }}>{t("impactVillainsFriends").toUpperCase()}</p>
+          {impactLoading ? (
+            <div className="gl-card" style={{ padding: 32, textAlign: "center" }}>
+              <p className="gl-body">{t("impactAnalyzing")}</p>
+            </div>
+          ) : impactRanking.length === 0 ? (
+            <div className="gl-card" style={{ padding: 32, textAlign: "center" }}>
+              <p className="gl-body">{t("impactRankingEmpty")}</p>
+            </div>
+          ) : (
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 16 }}>
+              {(() => {
+                const sorted = [...impactRanking].sort((a, b) => b.avg_rise - a.avg_rise);
+                const villains = sorted.slice(0, 5);
+                const friends = [...sorted].reverse().slice(0, 5);
+                return [
+                  { key: "villains", title: t("impactVillains"), rows: villains, tone: "bad" as const },
+                  { key: "friends", title: t("impactFriends"), rows: friends, tone: "good" as const },
+                ].map((group) => (
+                  <div key={group.key} className="gl-card" style={{ padding: 20 }}>
+                    <p style={{ fontSize: "0.875rem", fontWeight: 700, color: "var(--fg)", marginBottom: 12 }}>
+                      {group.title}
+                    </p>
+                    <div style={{ display: "grid", gap: 8 }}>
+                      {group.rows.map((row, i) => (
+                        <div
+                          key={`${group.key}-${row.label}-${i}`}
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            padding: "8px 10px",
+                            borderRadius: "var(--radius-md)",
+                            background: "var(--surface-sunken)",
+                            fontSize: "0.8125rem",
+                          }}
+                        >
+                          <span style={{ fontWeight: 600, color: "var(--fg)", textTransform: "capitalize" }}>
+                            {row.label}
+                          </span>
+                          <span
+                            className={`gl-impact-badge ${group.tone === "bad" ? "gl-impact-bad" : "gl-impact-good"}`}
+                          >
+                            +{row.avg_rise} mg/dL · {row.observations}{t("impactObservationsShort")}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ));
+              })()}
+            </div>
+          )}
+        </div>
 
         {/* Footer */}
         <p style={{ textAlign: "center", fontSize: "0.6875rem", color: "var(--fg-faint)", marginTop: 40 }}>

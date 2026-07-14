@@ -89,6 +89,13 @@ export const dictionaries = {
     noDataForPeriod: "No data available for this period",
     loadingData: "Loading data...",
     mgdl: "mg/dL",
+    impactVillainsFriends: "Villains & friends",
+    impactVillains: "Villains",
+    impactFriends: "Friends",
+    impactRankingEmpty: "Log meals to see the ranking",
+    impactObservationsShort: "x",
+    impactPeakLabel: "mg/dL peak",
+    impactRecoveredIn: "recovered in {dur}",
 
     // Alerts
     alertsTitle: "Alerts",
@@ -283,6 +290,13 @@ export const dictionaries = {
     noDataForPeriod: "Sem dados para este período",
     loadingData: "Carregando dados...",
     mgdl: "mg/dL",
+    impactVillainsFriends: "Vilões e amigos",
+    impactVillains: "Vilões",
+    impactFriends: "Amigos",
+    impactRankingEmpty: "Registre refeições para ver o ranking",
+    impactObservationsShort: "x",
+    impactPeakLabel: "mg/dL pico",
+    impactRecoveredIn: "recuperou em {dur}",
 
     // Alerts
     alertsTitle: "Alertas",

@@ -36,12 +36,28 @@ interface Meal {
   created_at?: string;
   notes?: string;
   impact?: {
-    rise_mg: number;
-    peak_time_minutes: number;
-    peak_mg: number;
-    baseline_mg: number;
+    glucose_rise: number;
+    recovery_time_min: number | null;
+    peak_glucose: number | null;
   } | null;
-  impact_pending?: boolean;
+}
+
+function badgeClass(rise: number): string {
+  return rise <= 40 ? "gl-impact-good" : rise <= 80 ? "gl-impact-mid" : "gl-impact-bad";
+}
+
+function fmtDur(m: number): string {
+  return m >= 60 ? `${Math.floor(m / 60)}h${String(m % 60).padStart(2, "0")}` : `${m}min`;
+}
+
+const IMPACT_PENDING_WINDOW_MS = 2 * 60 * 60 * 1000; // 2h
+
+function isImpactPending(meal: Meal): boolean {
+  if (meal.impact) return false;
+  const ts = mealTimestamp(meal);
+  if (!ts) return false;
+  const age = Date.now() - new Date(ts).getTime();
+  return age >= 0 && age < IMPACT_PENDING_WINDOW_MS;
 }
 
 interface UploadState {
@@ -257,8 +273,8 @@ export default function MealsPage() {
               const photoSrc = mealPhotoSrc(meal);
               const description = mealDescription(meal);
               const foods = meal.photo_analysis_parsed?.foods || [];
-              const hasImpact = meal.impact && meal.impact.rise_mg != null;
-              const isPending = meal.impact_pending;
+              const hasImpact = meal.impact != null && meal.impact.glucose_rise != null;
+              const isPending = !hasImpact && isImpactPending(meal);
               const detailHref = meal.id ? `/meals/${meal.id}` : undefined;
 
               return (
@@ -384,27 +400,14 @@ export default function MealsPage() {
                       )}
                       {/* Impact badge */}
                       {hasImpact && meal.impact && (
-                        <span
-                          className="gl-badge"
-                          style={{
-                            background: meal.impact.rise_mg <= 30
-                              ? "var(--gluc-in-range-tint)"
-                              : meal.impact.rise_mg <= 60
-                              ? "var(--gluc-high-tint)"
-                              : "var(--gluc-very-high-tint)",
-                            color: meal.impact.rise_mg <= 30
-                              ? "var(--gluc-in-range)"
-                              : meal.impact.rise_mg <= 60
-                              ? "var(--gluc-high)"
-                              : "var(--gluc-very-high)",
-                            fontWeight: 600,
-                            fontSize: "0.6875rem",
-                          }}
-                        >
-                          +{meal.impact.rise_mg} mg/dL {t("impactInMinutes").replace("{min}", String(meal.impact.peak_time_minutes))}
+                        <span className={`gl-impact-badge ${badgeClass(meal.impact.glucose_rise)}`}>
+                          +{meal.impact.glucose_rise} {t("impactPeakLabel")}
+                          {meal.impact.recovery_time_min
+                            ? ` · ${t("impactRecoveredIn").replace("{dur}", fmtDur(meal.impact.recovery_time_min))}`
+                            : ""}
                         </span>
                       )}
-                      {isPending && !hasImpact && (
+                      {isPending && (
                         <span
                           className="gl-badge"
                           style={{
