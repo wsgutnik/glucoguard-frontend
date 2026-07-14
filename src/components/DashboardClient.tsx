@@ -3,9 +3,12 @@
 import { useI18n } from "@/i18n/provider";
 import { Sidebar } from "@/components/Sidebar";
 import { LangSwitcher } from "@/components/LangSwitcher";
+import { MobileNav } from "@/components/MobileNav";
 import { GlucoseHero } from "@/components/GlucoseHero";
 import { SparklineChart } from "@/components/SparklineChart";
 import { StatsGrid } from "@/components/StatsGrid";
+import LatestMealTracker from "@/components/LatestMealTracker";
+import { API } from "@/lib/api";
 import { type Dashboard, fmtTime, fmtTimeShort, trendArrow, glucoseClass } from "@/lib/api";
 
 const TREND_KEYS: Record<string, string> = {
@@ -20,7 +23,7 @@ export default function DashboardClient({ data }: { data: Dashboard | null }) {
     return (
       <div style={{ display: "flex", minHeight: "100vh" }}>
         <Sidebar />
-        <main style={{ marginLeft: 240, flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <main className="gl-main" style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
           <div style={{ textAlign: "center" }}>
             <div style={{ fontSize: "3rem", marginBottom: 16 }}>⚠</div>
             <h1 style={{ fontSize: "1.5rem", fontWeight: 700, marginBottom: 8 }}>{t("unableToConnect")}</h1>
@@ -34,12 +37,12 @@ export default function DashboardClient({ data }: { data: Dashboard | null }) {
   const { latest_reading, recent_readings, today_stats, connection } = data;
 
   return (
-    <div style={{ display: "flex", minHeight: "100vh", background: "var(--bg)" }}>
+    <div className="gl-page">
       <Sidebar />
 
-      <main style={{ marginLeft: 240, flex: 1, padding: 32, maxWidth: 1100 }}>
+      <main className="gl-main">
         {/* Header */}
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 32 }}>
+        <div className="gl-page-header">
           <div>
             <h1 style={{ fontFamily: "var(--font-sans)", fontWeight: 700, fontSize: "1.75rem", color: "var(--fg)", letterSpacing: "-0.01em" }}>
               {t("dashboard")}
@@ -54,8 +57,58 @@ export default function DashboardClient({ data }: { data: Dashboard | null }) {
           <LangSwitcher />
         </div>
 
+        {/* Disconnected banner */}
+        {!connection.connected && (
+          <div style={{
+            padding: "14px 20px",
+            borderRadius: "var(--radius-md)",
+            background: "rgba(239, 68, 68, 0.06)",
+            border: "1px solid rgba(239, 68, 68, 0.2)",
+            marginBottom: 24,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 16,
+            flexWrap: "wrap",
+          }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <span style={{ fontSize: "1.25rem" }}>⚠️</span>
+              <div>
+                <p style={{ fontWeight: 600, fontSize: "0.875rem", color: "var(--gluc-low)", lineHeight: 1.3 }}>
+                  {typeof window !== "undefined" && localStorage.getItem("gl-lang") === "en"
+                    ? "Dexcom disconnected"
+                    : "Dexcom desconectado"}
+                </p>
+                <p style={{ fontSize: "0.75rem", color: "var(--fg-subtle)", marginTop: 2 }}>
+                  {typeof window !== "undefined" && localStorage.getItem("gl-lang") === "en"
+                    ? "Reconnect to resume glucose monitoring"
+                    : "Reconecte para retomar o monitoramento de glicose"}
+                </p>
+              </div>
+            </div>
+            <a
+              href={`${API}/auth/start`}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                padding: "8px 20px",
+                borderRadius: "var(--radius-md)",
+                background: "var(--primary)",
+                color: "white",
+                fontSize: "0.8125rem",
+                fontWeight: 600,
+                textDecoration: "none",
+                transition: "opacity 0.2s",
+              }}
+            >
+              ◎ {typeof window !== "undefined" && localStorage.getItem("gl-lang") === "en" ? "Connect Dexcom" : "Conectar Dexcom"}
+            </a>
+          </div>
+        )}
+
         {/* Hero + Sparkline */}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 24 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))", gap: 16, marginBottom: 24 }}>
           {latest_reading ? (
             <GlucoseHero
               reading={latest_reading}
@@ -81,14 +134,17 @@ export default function DashboardClient({ data }: { data: Dashboard | null }) {
           </div>
         )}
 
+        {/* Latest Meal Tracker */}
+        <LatestMealTracker currentGlucose={latest_reading?.value ?? null} />
+
         {/* Recent Readings Table */}
         {recent_readings.length > 0 && (
           <div className="gl-card" style={{ padding: 20 }}>
             <p className="gl-label" style={{ marginBottom: 16 }}>
               {t("recentReadings").toUpperCase()}
             </p>
-            <div style={{ maxHeight: 320, overflowY: "auto" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse" }}>
+            <div className="gl-table-scroll" style={{ maxHeight: 320, overflowY: "auto" }}>
+              <table style={{ width: "100%", minWidth: 280, borderCollapse: "collapse" }}>
                 <thead>
                   <tr style={{ borderBottom: "1px solid var(--border)" }}>
                     <th className="gl-label" style={{ textAlign: "left", padding: "8px 12px" }}>TIME</th>
@@ -144,6 +200,7 @@ export default function DashboardClient({ data }: { data: Dashboard | null }) {
           Glicemia · {t("footerText")} · {new Date().getFullYear()}
         </p>
       </main>
+      <MobileNav />
     </div>
   );
 }

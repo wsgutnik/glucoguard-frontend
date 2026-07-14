@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { useI18n } from "@/i18n/provider";
 import { Sidebar } from "@/components/Sidebar";
+import { MobileNav } from "@/components/MobileNav";
 import { LangSwitcher } from "@/components/LangSwitcher";
 import { API, glucoseColor } from "@/lib/api";
 
@@ -60,14 +61,17 @@ export default function ReportsPage() {
 
     try {
       const [readingsRes, patternsRes] = await Promise.all([
-        fetch(`${API}/readings?startDate=${startDate}&endDate=${endDate}`),
-        fetch(`${API}/patterns`),
+        fetch(`${API}/readings?startDate=${startDate}&endDate=${endDate}&limit=1000`),
+        fetch(`${API}/patterns`).catch(() => ({ ok: false, json: async () => ({}) })),
       ]);
 
       if (readingsRes.ok) {
         const readingsData = await readingsRes.json();
         // Compute stats from readings
-        const readings: { value: number; time: string }[] = readingsData.readings || readingsData || [];
+        const readings: { value: number; time: string }[] = (readingsData.readings || readingsData || []).map((r: any) => ({
+          value: r.value,
+          time: r.display_time || r.time || r.system_time,
+        }));
         if (readings.length > 0) {
           const values = readings.map((r) => r.value);
           const avg = values.reduce((a, b) => a + b, 0) / values.length;
@@ -259,10 +263,10 @@ export default function ReportsPage() {
   }
 
   return (
-    <div style={{ display: "flex", minHeight: "100vh", background: "var(--bg)" }}>
+    <div className="gl-page">
       <Sidebar />
 
-      <main style={{ marginLeft: 240, flex: 1, padding: 32, maxWidth: 1100 }}>
+      <main className="gl-main" style={{ maxWidth: 1100 }}>
         {/* Header */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 32 }}>
           <div>
@@ -397,6 +401,7 @@ export default function ReportsPage() {
           Glicemia · {t("footerText")} · {new Date().getFullYear()}
         </p>
       </main>
+      <MobileNav />
     </div>
   );
 }

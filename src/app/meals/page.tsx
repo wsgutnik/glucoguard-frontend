@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import { useI18n } from "@/i18n/provider";
 import { Sidebar } from "@/components/Sidebar";
+import { MobileNav } from "@/components/MobileNav";
 import { LangSwitcher } from "@/components/LangSwitcher";
 import { API, fmtTime } from "@/lib/api";
 
@@ -11,6 +12,7 @@ interface Meal {
   meal_type: string;
   description?: string;
   estimated_carbs?: number | null;
+  plate_weight_g?: number | null;
   food_analysis?: string;
   photo_analysis_parsed?: {
     foods?: {
@@ -33,6 +35,13 @@ interface Meal {
   meal_time?: string;
   created_at?: string;
   notes?: string;
+  impact?: {
+    rise_mg: number;
+    peak_time_minutes: number;
+    peak_mg: number;
+    baseline_mg: number;
+  } | null;
+  impact_pending?: boolean;
 }
 
 interface UploadState {
@@ -41,6 +50,7 @@ interface UploadState {
   analysis?: string;
   glucosePrediction?: string;
   mealType: string;
+  plateWeightG: string;
   error?: string;
 }
 
@@ -87,7 +97,7 @@ export default function MealsPage() {
   const [meals, setMeals] = useState<Meal[]>([]);
   const [loading, setLoading] = useState(true);
   const [showDialog, setShowDialog] = useState(false);
-  const [upload, setUpload] = useState<UploadState>({ status: "idle", mealType: "lunch" });
+  const [upload, setUpload] = useState<UploadState>({ status: "idle", mealType: "lunch", plateWeightG: "" });
   const [deletingId, setDeletingId] = useState<string | number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
@@ -112,13 +122,13 @@ export default function MealsPage() {
   }
 
   function openDialog() {
-    setUpload({ status: "idle", mealType: "lunch" });
+    setUpload({ status: "idle", mealType: "lunch", plateWeightG: "" });
     setShowDialog(true);
   }
 
   function closeDialog() {
     setShowDialog(false);
-    setUpload({ status: "idle", mealType: "lunch" });
+    setUpload({ status: "idle", mealType: "lunch", plateWeightG: "" });
   }
 
   async function deleteMeal(meal: Meal) {
@@ -140,6 +150,8 @@ export default function MealsPage() {
 
   async function handleFileSelect(file: File) {
     const selectedMealType = upload.mealType;
+    const plateWeight = Number(upload.plateWeightG);
+    const plateWeightG = Number.isFinite(plateWeight) && plateWeight > 0 ? plateWeight : null;
     // Create preview
     const reader = new FileReader();
     reader.onload = async (e) => {
@@ -162,21 +174,24 @@ export default function MealsPage() {
             meal_type: selectedMealType,
             meal_time: new Date().toISOString(),
             analyze_photo: true,
+            plate_weight_g: plateWeightG,
           }),
         });
 
+        const result = await res.json().catch(() => ({}));
         if (res.ok) {
-          const result = await res.json();
           setUpload((prev) => ({
             ...prev,
             status: "done",
-            analysis: result.suggestion || result.analysis?.notes || result.food_analysis || result.description || "Analysis complete",
+            analysis: result.analysis_failed
+              ? result.meal?.photo_analysis_parsed?.notes || "Foto salva, mas a análise automática falhou."
+              : result.suggestion || result.analysis?.notes || result.food_analysis || result.description || "Analysis complete",
             glucosePrediction: result.predicted_response?.summary || result.glucose_impact || "Impact data will be available after meal",
           }));
           // Refresh meals list
           fetchMeals();
         } else {
-          setUpload((prev) => ({ ...prev, status: "error", error: "Upload failed" }));
+          setUpload((prev) => ({ ...prev, status: "error", error: result.error || "Upload failed" }));
         }
       } catch {
         setUpload((prev) => ({ ...prev, status: "error", error: "Network error" }));
@@ -199,10 +214,10 @@ export default function MealsPage() {
   }
 
   return (
-    <div style={{ display: "flex", minHeight: "100vh", background: "var(--bg)" }}>
+    <div className="gl-page">
       <Sidebar />
 
-      <main style={{ marginLeft: 240, flex: 1, padding: 32, maxWidth: 1100 }}>
+      <main className="gl-main" style={{ maxWidth: 1100 }}>
         {/* Header */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 32 }}>
           <div>
@@ -242,16 +257,44 @@ export default function MealsPage() {
               const photoSrc = mealPhotoSrc(meal);
               const description = mealDescription(meal);
               const foods = meal.photo_analysis_parsed?.foods || [];
+              const hasImpact = meal.impact && meal.impact.rise_mg != null;
+              const isPending = meal.impact_pending;
+              const detailHref = meal.id ? `/meals/${meal.id}` : undefined;
 
               return (
-                <div
+                <a
                   key={meal.id || i}
+                  href={detailHref}
+                  style={{
+                    textDecoration: "none",
+                    color: "inherit",
+                    cursor: detailHref ? "pointer" : "default",
+                  }}
+                  onClick={(e) => {
+                    // Prevent navigation when clicking delete button
+                    if ((e.target as HTMLElement).closest("[data-delete-btn]")) {
+                      e.preventDefault();
+                    }
+                  }}
+                >
+                <div
                   className="gl-card"
                   style={{
                     padding: "16px 20px",
                     display: "flex",
                     alignItems: "flex-start",
                     gap: 16,
+                    transition: "all var(--dur-base) var(--ease-out)",
+                  }}
+                  onMouseEnter={(e) => {
+                    if (detailHref) {
+                      e.currentTarget.style.borderColor = "var(--primary)";
+                      e.currentTarget.style.boxShadow = "var(--shadow-md)";
+                    }
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.borderColor = "var(--border)";
+                    e.currentTarget.style.boxShadow = "var(--shadow-sm)";
                   }}
                 >
                   {/* Photo thumbnail or icon */}
@@ -303,7 +346,8 @@ export default function MealsPage() {
                       </div>
                       <button
                         className="gl-btn"
-                        onClick={() => deleteMeal(meal)}
+                        data-delete-btn
+                        onClick={(e) => { e.preventDefault(); e.stopPropagation(); deleteMeal(meal); }}
                         disabled={!meal.id || deletingId === meal.id}
                         title={t("deleteMeal")}
                         aria-label={t("deleteMeal")}
@@ -328,9 +372,49 @@ export default function MealsPage() {
                           <span style={{ fontWeight: 600 }}>{meal.estimated_carbs}</span> {t("carbsUnit")}
                         </span>
                       )}
+                      {meal.plate_weight_g != null && (
+                        <span style={{ fontSize: "0.8125rem", color: "var(--fg-muted)" }}>
+                          <span style={{ fontWeight: 600 }}>{Math.round(Number(meal.plate_weight_g))}g</span> prato
+                        </span>
+                      )}
                       {meal.glucose_impact && (
                         <span style={{ fontSize: "0.8125rem", color: "var(--fg-muted)" }}>
                           {t("glucoseImpact")}: <span style={{ fontWeight: 600 }}>{meal.glucose_impact}</span>
+                        </span>
+                      )}
+                      {/* Impact badge */}
+                      {hasImpact && meal.impact && (
+                        <span
+                          className="gl-badge"
+                          style={{
+                            background: meal.impact.rise_mg <= 30
+                              ? "var(--gluc-in-range-tint)"
+                              : meal.impact.rise_mg <= 60
+                              ? "var(--gluc-high-tint)"
+                              : "var(--gluc-very-high-tint)",
+                            color: meal.impact.rise_mg <= 30
+                              ? "var(--gluc-in-range)"
+                              : meal.impact.rise_mg <= 60
+                              ? "var(--gluc-high)"
+                              : "var(--gluc-very-high)",
+                            fontWeight: 600,
+                            fontSize: "0.6875rem",
+                          }}
+                        >
+                          +{meal.impact.rise_mg} mg/dL {t("impactInMinutes").replace("{min}", String(meal.impact.peak_time_minutes))}
+                        </span>
+                      )}
+                      {isPending && !hasImpact && (
+                        <span
+                          className="gl-badge"
+                          style={{
+                            background: "var(--surface-sunken)",
+                            color: "var(--fg-faint)",
+                            fontSize: "0.6875rem",
+                          }}
+                        >
+                          <span style={{ animation: "pulse 2s infinite", display: "inline-block" }}>◌</span>{" "}
+                          {t("impactAnalyzing")}
                         </span>
                       )}
                     </div>
@@ -372,6 +456,7 @@ export default function MealsPage() {
                     )}
                   </div>
                 </div>
+                </a>
               );
             })}
           </div>
@@ -451,6 +536,38 @@ export default function MealsPage() {
                     </button>
                   ))}
                 </div>
+              </div>
+
+              <div style={{ marginBottom: 20 }}>
+                <label className="gl-label" htmlFor="plate-weight-g" style={{ display: "block", marginBottom: 8 }}>
+                  Peso total do prato
+                </label>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 8, alignItems: "center" }}>
+                  <input
+                    id="plate-weight-g"
+                    type="number"
+                    inputMode="decimal"
+                    min="1"
+                    step="1"
+                    placeholder="Ex: 420"
+                    value={upload.plateWeightG}
+                    onChange={(e) => setUpload((prev) => ({ ...prev, plateWeightG: e.target.value }))}
+                    style={{
+                      width: "100%",
+                      minHeight: 42,
+                      border: "1px solid var(--border)",
+                      borderRadius: "var(--radius-md)",
+                      padding: "0 12px",
+                      background: "var(--surface)",
+                      color: "var(--fg)",
+                      fontSize: "0.9375rem",
+                    }}
+                  />
+                  <span style={{ color: "var(--fg-muted)", fontSize: "0.875rem", minWidth: 24 }}>g</span>
+                </div>
+                <p style={{ marginTop: 6, fontSize: "0.75rem", color: "var(--fg-faint)" }}>
+                  A foto identifica os alimentos; o peso escala as porções para chegar num ballpark de carboidratos.
+                </p>
               </div>
 
               {/* Photo upload area */}
@@ -555,7 +672,7 @@ export default function MealsPage() {
                   <div style={{ fontSize: "2rem", marginBottom: 12 }}>⚠</div>
                   <p style={{ fontSize: "0.875rem", color: "var(--gluc-low)", marginBottom: 16 }}>{upload.error}</p>
                   <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
-                    <button className="gl-btn" onClick={() => setUpload({ status: "idle", mealType: upload.mealType })}>
+                    <button className="gl-btn" onClick={() => setUpload({ status: "idle", mealType: upload.mealType, plateWeightG: upload.plateWeightG })}>
                       {t("uploadPhoto")}
                     </button>
                     <button className="gl-btn" onClick={closeDialog}>{t("closeDialog")}</button>
@@ -571,6 +688,7 @@ export default function MealsPage() {
           Glicemia · {t("footerText")} · {new Date().getFullYear()}
         </p>
       </main>
+      <MobileNav />
     </div>
   );
 }

@@ -10,6 +10,7 @@ const NAV_ICONS: Record<string, string> = {
   alerts: "⟡",
   meals: "◉",
   devices: "◎",
+
   settings: "⚙",
 };
 
@@ -24,6 +25,7 @@ export function Sidebar() {
 
   return (
     <aside
+      className="gl-sidebar"
       style={{
         width: 240,
         minHeight: "100vh",

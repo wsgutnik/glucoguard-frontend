@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { useI18n } from "@/i18n/provider";
 import { Sidebar } from "@/components/Sidebar";
+import { MobileNav } from "@/components/MobileNav";
 import { LangSwitcher } from "@/components/LangSwitcher";
 import { API } from "@/lib/api";
 
@@ -101,10 +102,10 @@ export default function DevicesPage() {
   }
 
   return (
-    <div style={{ display: "flex", minHeight: "100vh", background: "var(--bg)" }}>
+    <div className="gl-page">
       <Sidebar />
 
-      <main style={{ marginLeft: 240, flex: 1, padding: 32, maxWidth: 1100 }}>
+      <main className="gl-main" style={{ maxWidth: 1100 }}>
         {/* Header */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 32 }}>
           <div>
@@ -163,11 +164,11 @@ export default function DevicesPage() {
 
                 {!auth?.connected && (
                   <a
-                    href={`${API}/auth/login`}
+                    href={`${API}/auth/start`}
                     className="gl-btn gl-btn-primary"
                     style={{ display: "inline-flex", alignItems: "center", gap: 6, textDecoration: "none" }}
                   >
-                    {t("reconnect")}
+                    {t("reconnect")} Dexcom
                   </a>
                 )}
               </div>

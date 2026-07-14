@@ -3,6 +3,7 @@
 import { useEffect, useState, useMemo } from "react";
 import { useI18n } from "@/i18n/provider";
 import { Sidebar } from "@/components/Sidebar";
+import { MobileNav } from "@/components/MobileNav";
 import { LangSwitcher } from "@/components/LangSwitcher";
 import { API, glucoseColor, fmtTime } from "@/lib/api";
 
@@ -45,9 +46,12 @@ function alertTypeCategory(type: string): "low" | "high" | "urgent" {
 
 export default function AlertsPage() {
   const { t } = useI18n();
+  const locale = typeof window !== "undefined" ? (localStorage.getItem("gl-lang") || "pt") : "pt";
   const [alerts, setAlerts] = useState<GlucoseAlert[]>([]);
   const [filter, setFilter] = useState<AlertFilter>("all");
   const [loading, setLoading] = useState(true);
+  const [lastRefresh, setLastRefresh] = useState<Date | null>(null);
+  const [newAlertIds, setNewAlertIds] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     async function fetchAlerts() {
@@ -56,7 +60,21 @@ export default function AlertsPage() {
         const res = await fetch(`${API}/alerts`);
         if (res.ok) {
           const data = await res.json();
-          setAlerts(data.alerts || data || []);
+          const incoming: GlucoseAlert[] = data.alerts || data || [];
+          // Detect new alerts
+          const existingIds = new Set(alerts.map(a => a.id || `${a.timestamp}-${a.value}`));
+          const newIds = new Set<string>();
+          incoming.forEach(a => {
+            const key = a.id || `${a.timestamp}-${a.value}`;
+            if (!existingIds.has(key)) newIds.add(key);
+          });
+          if (newIds.size > 0) {
+            setNewAlertIds(newIds);
+            // Clear highlight after 5 seconds
+            setTimeout(() => setNewAlertIds(new Set()), 5000);
+          }
+          setAlerts(incoming);
+          setLastRefresh(new Date());
         }
       } catch {
         // silently handle
@@ -65,6 +83,9 @@ export default function AlertsPage() {
       }
     }
     fetchAlerts();
+    // Auto-refresh every 30 seconds
+    const interval = setInterval(fetchAlerts, 30000);
+    return () => clearInterval(interval);
   }, []);
 
   const filtered = useMemo(() => {
@@ -98,17 +119,29 @@ export default function AlertsPage() {
   ];
 
   return (
-    <div style={{ display: "flex", minHeight: "100vh", background: "var(--bg)" }}>
+    <div className="gl-page">
       <Sidebar />
 
-      <main style={{ marginLeft: 240, flex: 1, padding: 32, maxWidth: 1100 }}>
+      <main className="gl-main" style={{ maxWidth: 1100 }}>
         {/* Header */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 32 }}>
           <div>
             <h1 style={{ fontFamily: "var(--font-sans)", fontWeight: 700, fontSize: "1.75rem", color: "var(--fg)", letterSpacing: "-0.01em" }}>
               {t("alertsTitle")}
             </h1>
-            <p style={{ fontSize: "0.8125rem", color: "var(--fg-subtle)", marginTop: 4 }}>{t("alertsSubtitle")}</p>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 4 }}>
+              <p style={{ fontSize: "0.8125rem", color: "var(--fg-subtle)" }}>{t("alertsSubtitle")}</p>
+              {/* Live indicator */}
+              <div style={{ display: "flex", alignItems: "center", gap: 4, fontSize: "0.6875rem", color: "var(--gluc-in-range)" }}>
+                <span style={{ width: 6, height: 6, borderRadius: 3, background: "var(--gluc-in-range)", display: "inline-block", animation: "pulse 2s infinite" }} />
+                {locale === "pt" ? "Ao vivo" : "Live"}
+              </div>
+              {lastRefresh && (
+                <span style={{ fontSize: "0.625rem", color: "var(--fg-faint)" }}>
+                  · {locale === "pt" ? "Atualizado" : "Updated"} {lastRefresh.toLocaleTimeString(locale === "pt" ? "pt-BR" : "en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
+                </span>
+              )}
+            </div>
           </div>
           <LangSwitcher />
         </div>
@@ -188,6 +221,12 @@ export default function AlertsPage() {
                     alignItems: "center",
                     gap: 16,
                     transition: "all var(--dur-base) var(--ease-out)",
+                    animation: newAlertIds.has(alert.id || `${alert.timestamp}-${alert.value}`)
+                      ? "alertSlideIn 0.4s ease-out"
+                      : "none",
+                    borderLeft: newAlertIds.has(alert.id || `${alert.timestamp}-${alert.value}`)
+                      ? `3px solid ${sev.fg}`
+                      : "none",
                   }}
                 >
                   {/* Type Icon */}
@@ -247,6 +286,7 @@ export default function AlertsPage() {
           Glicemia · {t("footerText")} · {new Date().getFullYear()}
         </p>
       </main>
+      <MobileNav />
     </div>
   );
 }

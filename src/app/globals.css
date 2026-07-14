@@ -100,8 +100,34 @@
 }
 
 /* ---- Base ---- */
-html { font-family: var(--font-sans); color: var(--fg); background: var(--bg); }
-body { margin: 0; }
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: var(--font-sans);
+  color: var(--fg);
+  background: var(--bg);
+  /* Lock viewport — nothing overflows horizontally */
+  overflow-x: hidden;
+  max-width: 100vw;
+  /* PWA feel */
+  overscroll-behavior: none;
+  -webkit-overflow-scrolling: touch;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  overflow-x: hidden;
+  max-width: 100vw;
+  /* Safe area support for iPhone notch/home indicator */
+  padding-top: env(safe-area-inset-top);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
 
 /* ---- Utility classes from design system ---- */
 .gl-hero-number {
@@ -199,8 +225,478 @@ body { margin: 0; }
   to { transform: rotate(360deg); }
 }
 
-/* Mobile responsive */
+/* ============================================================================
+   LAYOUT SYSTEM — responsive page shells
+   ============================================================================ */
+
+.gl-page {
+  display: flex;
+  min-height: 100vh;
+  background: var(--bg);
+}
+
+.gl-main {
+  flex: 1;
+  margin-left: 240px;
+  padding: 32px;
+  max-width: 960px;
+  padding-bottom: 32px;
+}
+
+.gl-page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 28px;
+  gap: 16px;
+}
+
+.gl-page-title {
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 1.75rem;
+  color: var(--fg);
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.gl-page-subtitle {
+  font-size: 0.875rem;
+  color: var(--fg-subtle);
+  margin-top: 4px;
+}
+
+/* ============================================================================
+   SECTIONS — cards for settings and other pages
+   ============================================================================ */
+
+.gl-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow-xs);
+}
+
+.gl-section-title {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 0.6875rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fg-subtle);
+  margin-bottom: 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-faint);
+}
+
+/* ============================================================================
+   FORM FIELDS
+   ============================================================================ */
+
+.gl-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gl-field-label {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--fg-muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gl-field-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.gl-field-input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gl-field-unit {
+  font-size: 0.75rem;
+  color: var(--fg-faint);
+  white-space: nowrap;
+}
+
+.gl-input {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  color: var(--fg);
+  background: var(--surface);
+  transition: border-color var(--dur-base) var(--ease-out);
+  box-sizing: border-box;
+}
+.gl-input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+.gl-input-sm {
+  width: 80px;
+  padding: 8px 12px;
+  font-size: 1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============================================================================
+   THRESHOLD VISUAL
+   ============================================================================ */
+
+.gl-threshold-bar {
+  display: flex;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  height: 8px;
+  margin-bottom: 16px;
+}
+
+.gl-threshold-segment {
+  transition: flex var(--dur-base) var(--ease-out);
+}
+
+.gl-threshold-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+/* ============================================================================
+   PRESETS
+   ============================================================================ */
+
+.gl-presets {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.gl-presets-label {
+  font-size: 0.75rem;
+  color: var(--fg-subtle);
+}
+
+.gl-btn-compact {
+  padding: 5px 14px;
+  font-size: 0.75rem;
+  border-radius: var(--radius-pill);
+}
+
+/* ============================================================================
+   TOGGLES / SWITCHES
+   ============================================================================ */
+
+.gl-toggles {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.gl-toggle-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+}
+
+.gl-toggle-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.gl-toggle-label {
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.gl-toggle-desc {
+  font-size: 0.75rem;
+  color: var(--fg-subtle);
+}
+
+.gl-switch {
+  position: relative;
+  width: 48px;
+  height: 28px;
+  background: var(--slate-200);
+  border-radius: var(--radius-pill);
+  border: none;
+  cursor: pointer;
+  transition: background var(--dur-base) var(--ease-out);
+  flex-shrink: 0;
+}
+.gl-switch-on {
+  background: var(--primary);
+}
+.gl-switch-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  background: white;
+  border-radius: 50%;
+  transition: transform var(--dur-base) var(--ease-out);
+  box-shadow: var(--shadow-sm);
+}
+.gl-switch-on .gl-switch-thumb {
+  transform: translateX(20px);
+}
+
+/* ============================================================================
+   PATIENT GRID
+   ============================================================================ */
+
+.gl-patient-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.gl-icr-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.gl-disclaimer {
+  font-size: 0.75rem;
+  color: var(--gluc-high);
+  font-style: italic;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-faint);
+}
+
+/* ============================================================================
+   DISPLAY GRID
+   ============================================================================ */
+
+.gl-display-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+/* ============================================================================
+   DEXCOM CONNECTION CARD
+   ============================================================================ */
+
+.gl-connection-card {
+  padding: 16px;
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.gl-connection-ok {
+  background: var(--gluc-in-range-tint);
+  border: 1px solid color-mix(in oklab, var(--gluc-in-range) 25%, transparent);
+}
+.gl-connection-off {
+  background: var(--gluc-low-tint);
+  border: 1px solid color-mix(in oklab, var(--gluc-low) 25%, transparent);
+}
+.gl-connection-loading {
+  background: var(--slate-50);
+  border: 1px solid var(--border-faint);
+  align-items: center;
+  gap: 12px;
+  color: var(--fg-subtle);
+  font-size: 0.875rem;
+}
+
+.gl-connection-dot-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gl-connection-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.gl-connection-status {
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+
+.gl-connection-meta {
+  display: flex;
+  gap: 16px;
+  font-size: 0.8125rem;
+  color: var(--fg-subtle);
+}
+
+.gl-connection-meta-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gl-connection-badge-green {
+  color: var(--gluc-in-range);
+}
+
+.gl-connection-spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--border);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  display: inline-block;
+}
+
+/* ============================================================================
+   SAVE BAR
+   ============================================================================ */
+
+.gl-save-bar {
+  position: sticky;
+  bottom: 0;
+  padding: 16px 0;
+  background: linear-gradient(transparent, var(--bg) 30%);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.gl-btn-save {
+  background: var(--primary);
+  color: white;
+  border-color: var(--primary);
+  padding: 12px 32px;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  border-radius: var(--radius-lg);
+}
+.gl-btn-save:hover {
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+}
+.gl-btn-saved {
+  background: var(--gluc-in-range);
+  border-color: var(--gluc-in-range);
+}
+
+/* ============================================================================
+   MOBILE RESPONSIVE
+   ============================================================================ */
+
 @media (max-width: 768px) {
   .gl-sidebar { display: none !important; }
-  .gl-main { margin-left: 0 !important; padding: 16px !important; }
+  .gl-mobile-nav { display: flex !important; }
+
+  .gl-page {
+    /* Prevent any child from pushing the page wider than the screen */
+    overflow-x: hidden;
+    max-width: 100vw;
+  }
+
+  .gl-main {
+    margin-left: 0 !important;
+    /* 16px padding on each side — use calc to keep total at 100% */
+    padding: 16px !important;
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+    max-width: 100vw !important;
+    width: 100% !important;
+    overflow-x: hidden !important;
+  }
+
+  .gl-page-header {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .gl-page-title {
+    font-size: 1.5rem;
+  }
+
+  /* Hero number scales down so it never pushes content sideways */
+  .gl-hero-number {
+    font-size: clamp(2.5rem, 15vw, 4rem);
+  }
+
+  /* Stat value numbers also scale down */
+  .gl-stat {
+    font-size: 1.375rem;
+  }
+
+  .gl-threshold-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .gl-patient-grid,
+  .gl-icr-grid,
+  .gl-display-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .gl-section {
+    padding: 16px;
+  }
+
+  /* Cards must never exceed viewport */
+  .gl-card {
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  /* Table wrapper — scroll the table, not the page */
+  .gl-table-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+  }
+
+  /* SVG charts */
+  svg {
+    max-width: 100%;
+    height: auto;
+  }
+
+  .gl-save-bar {
+    justify-content: stretch;
+  }
+  .gl-btn-save {
+    width: 100%;
+    text-align: center;
+  }
+}
+
+@media (min-width: 769px) {
+  .gl-mobile-nav { display: none !important; }
+}
+
+/* Alert animations */
+@keyframes alertSlideIn {
+  0% { opacity: 0; transform: translateY(-12px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
 }

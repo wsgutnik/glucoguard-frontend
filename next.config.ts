@@ -9,7 +9,7 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/api/glucacon/:path*",
-        destination: `${process.env.NEXT_PUBLIC_API_URL || "https://whatsapp.gutnikcrm.com/companion"}/api/glucacon/:path*`,
+        destination: `${process.env.NEXT_PUBLIC_API_URL || "http://companion:3002"}/api/glucacon/:path*`,
       },
     ];
   },
