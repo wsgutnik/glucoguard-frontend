@@ -1,10 +1,14 @@
 import { type PumpStatus, fmtTime, fmtUnits } from "@/lib/api";
 
 // Tandem Mobi user-mode badges. Only sleep/exercise get a badge — any other
-// mode (or null) renders no badge at all.
+// mode (or null) renders no badge at all. The pump-sync service emits the
+// gerund forms ("sleeping"/"exercising" — see USER_MODE_LABELS in
+// pump-sync/transform.py), so both the short and gerund keys are accepted.
 const MODE_BADGES: Record<string, { icon: string; key: string }> = {
   sleep: { icon: "😴", key: "pumpModeSleep" },
+  sleeping: { icon: "😴", key: "pumpModeSleep" },
   exercise: { icon: "🏃", key: "pumpModeExercise" },
+  exercising: { icon: "🏃", key: "pumpModeExercise" },
 };
 
 interface PumpIobCardProps {
@@ -46,7 +50,7 @@ export function PumpIobCard({ pump, locale, t }: PumpIobCardProps) {
         </span>
       </p>
 
-      {pump.last_bolus && (
+      {pump.last_bolus && pump.last_bolus.units != null && (
         <p style={{ fontSize: "0.75rem", color: "var(--fg-subtle)", marginTop: 8 }}>
           {t("pumpLastBolusLabel")}: {fmtUnits(pump.last_bolus.units, locale)}u {t("pumpAtLabel")} {fmtTime(pump.last_bolus.at)}
         </p>

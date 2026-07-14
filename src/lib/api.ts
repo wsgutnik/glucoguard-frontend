@@ -33,7 +33,9 @@ export interface Stats {
 }
 
 export interface PumpLastBolus {
-  units: number;
+  // Null when the bolus row has neither delivered_units nor requested_units
+  // recorded (backend: dashboard route falls back requested_units -> null).
+  units: number | null;
   at: string;
 }
 
