@@ -61,7 +61,7 @@ function alertKey(a: GlucoseAlert): string {
   return a.id || `${a.timestamp}-${a.value}`;
 }
 
-function DurationMenu({ onPick }: { onPick: (minutes: number) => void }) {
+function DurationMenu({ onPick, align = "right" }: { onPick: (minutes: number) => void; align?: "left" | "right" }) {
   const { t } = useI18n();
   return (
     <div
@@ -69,10 +69,12 @@ function DurationMenu({ onPick }: { onPick: (minutes: number) => void }) {
       style={{
         position: "absolute",
         top: "calc(100% + 4px)",
-        right: 0,
+        ...(align === "left" ? { left: 0 } : { right: 0 }),
+        maxWidth: "calc(100vw - 32px)",
         zIndex: 10,
         padding: 6,
         display: "flex",
+        flexWrap: "wrap",
         gap: 4,
         boxShadow: "var(--shadow-md, var(--shadow-sm))",
       }}
@@ -412,7 +414,7 @@ export default function AlertsPage() {
                         🔕
                       </button>
                       {openMenu === alertKey(alert) && (
-                        <DurationMenu onPick={(m) => snooze(alert.type.toUpperCase(), m)} />
+                        <DurationMenu onPick={(m) => snooze(alert.type.toUpperCase(), m)} align="left" />
                       )}
                     </div>
                   )}

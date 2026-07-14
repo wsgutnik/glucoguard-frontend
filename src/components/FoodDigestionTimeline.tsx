@@ -365,7 +365,7 @@ export default function FoodDigestionTimeline({ foods, netCarbs, t }: Props) {
                 borderLeft: `3px solid ${gi.color}`,
               }}
             >
-              <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 16, alignItems: "start" }}>
+              <div className="gl-digest-row" style={{ gap: 16, alignItems: "start" }}>
                 {/* Left: Food info */}
                 <div>
                   <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6, flexWrap: "wrap" }}>

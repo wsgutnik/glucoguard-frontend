@@ -299,15 +299,27 @@ export default function ReportsPage() {
               </g>
             );
           })}
-
-          {/* Legend */}
-          <circle cx={chartW - 200} cy={12} r={5} fill="var(--gluc-high)" opacity={0.85} />
-          <text x={chartW - 192} y={16} fill="var(--fg-subtle)" fontSize="10" fontFamily="var(--font-mono)">{t("aboveRange")}</text>
-          <circle cx={chartW - 120} cy={12} r={5} fill="var(--gluc-in-range)" opacity={0.85} />
-          <text x={chartW - 112} y={16} fill="var(--fg-subtle)" fontSize="10" fontFamily="var(--font-mono)">{t("inRange")}</text>
-          <circle cx={chartW - 50} cy={12} r={5} fill="var(--gluc-low)" opacity={0.85} />
-          <text x={chartW - 42} y={16} fill="var(--fg-subtle)" fontSize="10" fontFamily="var(--font-mono)">{t("belowRange")}</text>
         </svg>
+      </div>
+    );
+  }
+
+  // Legend lives outside the SVG viewBox as normal HTML so it wraps naturally
+  // on narrow screens instead of misaligning when the chart scales down.
+  function renderTimeInRangeLegend() {
+    const items: { key: string; color: string; label: string }[] = [
+      { key: "above", color: "var(--gluc-high)", label: t("aboveRange") },
+      { key: "in", color: "var(--gluc-in-range)", label: t("inRange") },
+      { key: "below", color: "var(--gluc-low)", label: t("belowRange") },
+    ];
+    return (
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 16, marginBottom: 12 }}>
+        {items.map((item) => (
+          <div key={item.key} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.75rem", color: "var(--fg-subtle)" }}>
+            <span style={{ width: 10, height: 10, borderRadius: "50%", background: item.color, display: "inline-block", flexShrink: 0 }} />
+            {item.label}
+          </div>
+        ))}
       </div>
     );
   }
@@ -404,6 +416,7 @@ export default function ReportsPage() {
             {/* Time in Range Chart */}
             <div className="gl-card" style={{ padding: 20, marginBottom: 24 }}>
               <p className="gl-label" style={{ marginBottom: 16 }}>{t("timeInRangeBreakdown").toUpperCase()}</p>
+              {renderTimeInRangeLegend()}
               {renderTimeInRangeChart()}
             </div>
 

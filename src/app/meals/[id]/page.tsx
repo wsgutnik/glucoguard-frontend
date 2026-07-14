@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useI18n } from "@/i18n/provider";
 import FoodDigestionTimeline from "@/components/FoodDigestionTimeline";
 import { Sidebar } from "@/components/Sidebar";
+import { MobileNav } from "@/components/MobileNav";
 import { LangSwitcher } from "@/components/LangSwitcher";
 import { API, fmtTime, glucoseColor } from "@/lib/api";
 
@@ -16,8 +17,15 @@ interface MealFood {
   name?: string;
   portion?: string;
   carbs_g?: number;
+  // Text-only (Claude-parsed description) foods carry estimated_carbs_g
+  // instead of carbs_g — same shape imessageInbound.js produces.
+  estimated_carbs_g?: number;
   fiber_g?: number;
   gi_estimate?: string;
+}
+
+function foodCarbsG(food: MealFood): number {
+  return Number(food.carbs_g ?? food.estimated_carbs_g ?? 0);
 }
 
 interface MealInfo {
@@ -456,14 +464,27 @@ export default function MealDetailPage() {
   const impact = data?.impact;
   const curve = data?.glucose_curve || [];
   const similar = data?.similar_meals || [];
-  const pending = data?.pending || data?.status === 'pending';
+
+  // The backend finalizes analyses at 8h and never reports a meal as pending
+  // past 2h — but the UI must not depend on that. Hard-cap "pending" client
+  // side so a meal can never show the animated "in progress" screen forever
+  // if the API keeps returning pending=true for some reason.
+  const HARD_PENDING_CAP_MS = 4 * 60 * 60 * 1000; // 4h
+  const apiPending = data?.pending || data?.status === 'pending';
+  const mealTimeForAge = meal ? mealTimestamp(meal) : "";
+  const mealAgeMs = mealTimeForAge ? Date.now() - new Date(mealTimeForAge).getTime() : null;
+  const pending = apiPending && (mealAgeMs == null || mealAgeMs < HARD_PENDING_CAP_MS);
+  // Terminal state: not (or no longer) pending, but there's still no impact
+  // to show — e.g. the meal aged past the cap, or the backend returned
+  // insufficient_data. Render a clear message instead of leaving a blank gap.
+  const impactUnavailable = !pending && !impact && meal != null;
   const availableIn = data?.available_in_minutes ?? data?.ready_in_minutes;
 
   return (
-    <div style={{ display: "flex", minHeight: "100vh", background: "var(--bg)" }}>
+    <div className="gl-page">
       <Sidebar />
 
-      <main style={{ marginLeft: 240, flex: 1, padding: 32, maxWidth: 1100 }}>
+      <main className="gl-main" style={{ maxWidth: 1100 }}>
         {/* Header */}
         <div
           style={{
@@ -637,7 +658,7 @@ export default function MealDetailPage() {
                           color: "var(--fg-muted)",
                         }}
                       >
-                        {food.name} {food.carbs_g != null && `(${Math.round(food.carbs_g)}g)`}
+                        {food.name} {(food.carbs_g != null || food.estimated_carbs_g != null) && `(${Math.round(foodCarbsG(food))}g)`}
                       </span>
                     ))}
                   </div>
@@ -657,7 +678,7 @@ export default function MealDetailPage() {
 
               // Parse foods from meal
               const foods = meal?.photo_analysis_parsed?.foods || [];
-              const carbFoods = foods.filter((f) => (f.carbs_g || 0) > 0);
+              const carbFoods = foods.filter((f) => foodCarbsG(f) > 0);
               const totalNetCarbs = meal?.photo_analysis_parsed?.net_carbs ?? meal?.estimated_carbs ?? 0;
 
               // GI-based expectations
@@ -670,7 +691,7 @@ export default function MealDetailPage() {
               // Calculate expected impact per food
               const expectedImpacts = carbFoods.map((f) => {
                 const gi = giModel[f.gi_estimate?.toLowerCase() || "medio"] || giModel.medio;
-                const netC = Math.max(0, (f.carbs_g || 0) - (f.fiber_g || 0));
+                const netC = Math.max(0, foodCarbsG(f) - (f.fiber_g || 0));
                 return {
                   name: f.name || "Food",
                   netCarbs: Math.round(netC),
@@ -685,7 +706,7 @@ export default function MealDetailPage() {
               // Composite expected peak
               const totalExpectedRise = expectedImpacts.reduce((s, e) => s + e.expectedRise, 0);
               const highGiFoods = carbFoods.filter((f) => (f.gi_estimate || "").includes("alto"));
-              const highGiCarbs = highGiFoods.reduce((s, f) => s + Math.max(0, (f.carbs_g || 0) - (f.fiber_g || 0)), 0);
+              const highGiCarbs = highGiFoods.reduce((s, f) => s + Math.max(0, foodCarbsG(f) - (f.fiber_g || 0)), 0);
               // Composite peak is dominated by high GI foods (peak ~45min), medium GI contributes to secondary wave
               const expectedPeakTime = highGiCarbs > totalNetCarbs * 0.4 ? 45 : 75;
               const expectedPeakMg = baseline != null ? baseline + totalExpectedRise : null;
@@ -926,6 +947,17 @@ export default function MealDetailPage() {
               );
             })()}
 
+            {/* Terminal state: not pending, but no impact data ever showed up */}
+            {impactUnavailable && (
+              <div className="gl-card" style={{ padding: 48, textAlign: "center", marginBottom: 24 }}>
+                <div style={{ fontSize: "2.5rem", marginBottom: 16, opacity: 0.4 }}>—</div>
+                <h2 style={{ fontSize: "1.125rem", fontWeight: 700, color: "var(--fg)", marginBottom: 8 }}>
+                  {t("impactUnavailableTitle")}
+                </h2>
+                <p className="gl-body">{t("impactUnavailableDesc")}</p>
+              </div>
+            )}
+
             {/* Impact summary cards */}
             {impact && !pending && (
               <div style={{ marginBottom: 24 }}>
@@ -1140,6 +1172,7 @@ export default function MealDetailPage() {
           Glicemia · {t("footerText")} · {new Date().getFullYear()}
         </p>
       </main>
+      <MobileNav />
     </div>
   );
 }

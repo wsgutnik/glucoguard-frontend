@@ -19,6 +19,9 @@ interface Meal {
       name?: string;
       portion?: string;
       carbs_g?: number;
+      // Text-only (Claude-parsed description) foods carry estimated_carbs_g
+      // instead of carbs_g — same shape imessageInbound.js produces.
+      estimated_carbs_g?: number;
       fiber_g?: number;
       gi_estimate?: string;
     }[];
@@ -50,24 +53,61 @@ function fmtDur(m: number): string {
   return m >= 60 ? `${Math.floor(m / 60)}h${String(m % 60).padStart(2, "0")}` : `${m}min`;
 }
 
-const IMPACT_PENDING_WINDOW_MS = 2 * 60 * 60 * 1000; // 2h
+// Cap how long the meals list shows an "analyzing" spinner. The backend never
+// reports a meal as pending past 2h (it either finalizes an analysis or
+// returns insufficient_data), but the UI must not depend on that — past this
+// window we show a muted "no data" badge instead of spinning forever.
+const IMPACT_PENDING_WINDOW_MS = 4 * 60 * 60 * 1000; // 4h
 
-function isImpactPending(meal: Meal): boolean {
-  if (meal.impact) return false;
+type MealImpactStatus = "has-impact" | "pending" | "no-data" | "unknown";
+
+function mealImpactStatus(meal: Meal): MealImpactStatus {
+  if (meal.impact && meal.impact.glucose_rise != null) return "has-impact";
   const ts = mealTimestamp(meal);
-  if (!ts) return false;
+  if (!ts) return "unknown";
   const age = Date.now() - new Date(ts).getTime();
-  return age >= 0 && age < IMPACT_PENDING_WINDOW_MS;
+  if (age < 0) return "unknown";
+  return age < IMPACT_PENDING_WINDOW_MS ? "pending" : "no-data";
+}
+
+function toLocalInputValue(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function localInputValueToIso(value: string): string {
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString();
 }
 
 interface UploadState {
   status: "idle" | "uploading" | "analyzing" | "done" | "error";
+  mode: "photo" | "text";
   preview?: string;
   analysis?: string;
   glucosePrediction?: string;
   mealType: string;
   plateWeightG: string;
+  description: string;
+  mealTimeLocal: string;
+  mealTimeMin: string;
+  mealTimeMax: string;
   error?: string;
+}
+
+function defaultUploadState(): UploadState {
+  const now = new Date();
+  const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+  return {
+    status: "idle",
+    mode: "photo",
+    mealType: "lunch",
+    plateWeightG: "",
+    description: "",
+    mealTimeLocal: toLocalInputValue(now),
+    mealTimeMin: toLocalInputValue(sevenDaysAgo),
+    mealTimeMax: toLocalInputValue(now),
+  };
 }
 
 const MEAL_ICONS: Record<string, string> = {
@@ -113,7 +153,7 @@ export default function MealsPage() {
   const [meals, setMeals] = useState<Meal[]>([]);
   const [loading, setLoading] = useState(true);
   const [showDialog, setShowDialog] = useState(false);
-  const [upload, setUpload] = useState<UploadState>({ status: "idle", mealType: "lunch", plateWeightG: "" });
+  const [upload, setUpload] = useState<UploadState>(defaultUploadState());
   const [deletingId, setDeletingId] = useState<string | number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
@@ -138,13 +178,13 @@ export default function MealsPage() {
   }
 
   function openDialog() {
-    setUpload({ status: "idle", mealType: "lunch", plateWeightG: "" });
+    setUpload(defaultUploadState());
     setShowDialog(true);
   }
 
   function closeDialog() {
     setShowDialog(false);
-    setUpload({ status: "idle", mealType: "lunch", plateWeightG: "" });
+    setUpload(defaultUploadState());
   }
 
   async function deleteMeal(meal: Meal) {
@@ -166,6 +206,7 @@ export default function MealsPage() {
 
   async function handleFileSelect(file: File) {
     const selectedMealType = upload.mealType;
+    const selectedMealTimeIso = localInputValueToIso(upload.mealTimeLocal);
     const plateWeight = Number(upload.plateWeightG);
     const plateWeightG = Number.isFinite(plateWeight) && plateWeight > 0 ? plateWeight : null;
     // Create preview
@@ -188,7 +229,7 @@ export default function MealsPage() {
             image_base64: base64,
             mime_type: mimeType,
             meal_type: selectedMealType,
-            meal_time: new Date().toISOString(),
+            meal_time: selectedMealTimeIso,
             analyze_photo: true,
             plate_weight_g: plateWeightG,
           }),
@@ -214,6 +255,49 @@ export default function MealsPage() {
       }
     };
     reader.readAsDataURL(file);
+  }
+
+  async function submitTextMeal() {
+    const description = upload.description.trim();
+    if (!description) return;
+    const selectedMealTimeIso = localInputValueToIso(upload.mealTimeLocal);
+
+    setUpload((prev) => ({ ...prev, status: "analyzing" }));
+    try {
+      const res = await fetch(`${API}/meals`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          description,
+          meal_type: upload.mealType,
+          meal_time: selectedMealTimeIso,
+        }),
+      });
+
+      const result = await res.json().catch(() => ({}));
+      if (res.ok) {
+        // The backend parses free text with Claude and fills in foods/carbs,
+        // but a parse failure (or a non-food description) still creates the
+        // meal with no analysis — show it gracefully either way.
+        const parsedFoods = result.meal?.photo_analysis?.foods;
+        const hasAnalysis = Array.isArray(parsedFoods) && parsedFoods.length > 0;
+        const carbs = result.meal?.estimated_carbs;
+
+        setUpload((prev) => ({
+          ...prev,
+          status: "done",
+          analysis: hasAnalysis
+            ? parsedFoods.map((f: { name?: string }) => f.name).filter(Boolean).join(", ")
+            : t("mealSavedNoAnalysis"),
+          glucosePrediction: hasAnalysis && carbs != null ? `${Math.round(carbs)} ${t("carbsUnit")}` : undefined,
+        }));
+        fetchMeals();
+      } else {
+        setUpload((prev) => ({ ...prev, status: "error", error: result.error || "Upload failed" }));
+      }
+    } catch {
+      setUpload((prev) => ({ ...prev, status: "error", error: "Network error" }));
+    }
   }
 
   function onFileChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -274,7 +358,7 @@ export default function MealsPage() {
               const description = mealDescription(meal);
               const foods = meal.photo_analysis_parsed?.foods || [];
               const hasImpact = meal.impact != null && meal.impact.glucose_rise != null;
-              const isPending = !hasImpact && isImpactPending(meal);
+              const impactStatus = mealImpactStatus(meal);
               const detailHref = meal.id ? `/meals/${meal.id}` : undefined;
 
               return (
@@ -407,7 +491,7 @@ export default function MealsPage() {
                             : ""}
                         </span>
                       )}
-                      {isPending && (
+                      {impactStatus === "pending" && (
                         <span
                           className="gl-badge"
                           style={{
@@ -418,6 +502,18 @@ export default function MealsPage() {
                         >
                           <span style={{ animation: "pulse 2s infinite", display: "inline-block" }}>◌</span>{" "}
                           {t("impactAnalyzing")}
+                        </span>
+                      )}
+                      {impactStatus === "no-data" && (
+                        <span
+                          className="gl-badge"
+                          style={{
+                            background: "var(--surface-sunken)",
+                            color: "var(--fg-faint)",
+                            fontSize: "0.6875rem",
+                          }}
+                        >
+                          {t("impactNoData")}
                         </span>
                       )}
                     </div>
@@ -440,7 +536,7 @@ export default function MealsPage() {
                             <span style={{ fontWeight: 600, color: "var(--fg)" }}>{food.name || t("unknownFood")}</span>
                             <span style={{ color: "var(--fg-muted)" }}>{food.portion || t("portionUnknown")}</span>
                             <span style={{ color: "var(--fg)", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
-                              <strong>{Math.round(Number(food.carbs_g || 0))}g</strong> {t("carbsShort")}
+                              <strong>{Math.round(Number(food.carbs_g ?? food.estimated_carbs_g ?? 0))}g</strong> {t("carbsShort")}
                             </span>
                           </div>
                         ))}
@@ -541,20 +637,19 @@ export default function MealsPage() {
                 </div>
               </div>
 
-              <div style={{ marginBottom: 20 }}>
-                <label className="gl-label" htmlFor="plate-weight-g" style={{ display: "block", marginBottom: 8 }}>
-                  Peso total do prato
-                </label>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 8, alignItems: "center" }}>
+              {/* Meal time picker — allows retro-logging within the last 7 days */}
+              {upload.status === "idle" && (
+                <div style={{ marginBottom: 20 }}>
+                  <label className="gl-label" htmlFor="meal-time" style={{ display: "block", marginBottom: 8 }}>
+                    {t("mealTimeLabel")}
+                  </label>
                   <input
-                    id="plate-weight-g"
-                    type="number"
-                    inputMode="decimal"
-                    min="1"
-                    step="1"
-                    placeholder="Ex: 420"
-                    value={upload.plateWeightG}
-                    onChange={(e) => setUpload((prev) => ({ ...prev, plateWeightG: e.target.value }))}
+                    id="meal-time"
+                    type="datetime-local"
+                    value={upload.mealTimeLocal}
+                    min={upload.mealTimeMin}
+                    max={upload.mealTimeMax}
+                    onChange={(e) => setUpload((prev) => ({ ...prev, mealTimeLocal: e.target.value }))}
                     style={{
                       width: "100%",
                       minHeight: 42,
@@ -566,53 +661,139 @@ export default function MealsPage() {
                       fontSize: "0.9375rem",
                     }}
                   />
-                  <span style={{ color: "var(--fg-muted)", fontSize: "0.875rem", minWidth: 24 }}>g</span>
                 </div>
-                <p style={{ marginTop: 6, fontSize: "0.75rem", color: "var(--fg-faint)" }}>
-                  A foto identifica os alimentos; o peso escala as porções para chegar num ballpark de carboidratos.
-                </p>
-              </div>
+              )}
+
+              {upload.status === "idle" && upload.mode === "photo" && (
+                <div style={{ marginBottom: 20 }}>
+                  <label className="gl-label" htmlFor="plate-weight-g" style={{ display: "block", marginBottom: 8 }}>
+                    Peso total do prato
+                  </label>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 8, alignItems: "center" }}>
+                    <input
+                      id="plate-weight-g"
+                      type="number"
+                      inputMode="decimal"
+                      min="1"
+                      step="1"
+                      placeholder="Ex: 420"
+                      value={upload.plateWeightG}
+                      onChange={(e) => setUpload((prev) => ({ ...prev, plateWeightG: e.target.value }))}
+                      style={{
+                        width: "100%",
+                        minHeight: 42,
+                        border: "1px solid var(--border)",
+                        borderRadius: "var(--radius-md)",
+                        padding: "0 12px",
+                        background: "var(--surface)",
+                        color: "var(--fg)",
+                        fontSize: "0.9375rem",
+                      }}
+                    />
+                    <span style={{ color: "var(--fg-muted)", fontSize: "0.875rem", minWidth: 24 }}>g</span>
+                  </div>
+                  <p style={{ marginTop: 6, fontSize: "0.75rem", color: "var(--fg-faint)" }}>
+                    A foto identifica os alimentos; o peso escala as porções para chegar num ballpark de carboidratos.
+                  </p>
+                </div>
+              )}
 
               {/* Photo upload area */}
-              {upload.status === "idle" && (
-                <div
-                  onDrop={handleDrop}
-                  onDragOver={(e) => e.preventDefault()}
-                  style={{
-                    border: "2px dashed var(--border-strong)",
-                    borderRadius: "var(--radius-lg)",
-                    padding: 40,
-                    textAlign: "center",
-                    cursor: "pointer",
-                    transition: "all var(--dur-base) var(--ease-out)",
-                  }}
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  <div style={{ fontSize: "2.5rem", marginBottom: 12, opacity: 0.3 }}>📷</div>
-                  <p className="gl-body" style={{ marginBottom: 16 }}>{t("dropPhotoHere")}</p>
-                  <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
-                    <button className="gl-btn gl-btn-primary" onClick={(e) => { e.stopPropagation(); fileInputRef.current?.click(); }}>
-                      {t("uploadPhoto")}
-                    </button>
-                    <button className="gl-btn" onClick={(e) => { e.stopPropagation(); cameraInputRef.current?.click(); }}>
-                      {t("takePhoto")}
+              {upload.status === "idle" && upload.mode === "photo" && (
+                <>
+                  <div
+                    onDrop={handleDrop}
+                    onDragOver={(e) => e.preventDefault()}
+                    style={{
+                      border: "2px dashed var(--border-strong)",
+                      borderRadius: "var(--radius-lg)",
+                      padding: 40,
+                      textAlign: "center",
+                      cursor: "pointer",
+                      transition: "all var(--dur-base) var(--ease-out)",
+                    }}
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <div style={{ fontSize: "2.5rem", marginBottom: 12, opacity: 0.3 }}>📷</div>
+                    <p className="gl-body" style={{ marginBottom: 16 }}>{t("dropPhotoHere")}</p>
+                    <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
+                      <button className="gl-btn gl-btn-primary" onClick={(e) => { e.stopPropagation(); fileInputRef.current?.click(); }}>
+                        {t("uploadPhoto")}
+                      </button>
+                      <button className="gl-btn" onClick={(e) => { e.stopPropagation(); cameraInputRef.current?.click(); }}>
+                        {t("takePhoto")}
+                      </button>
+                    </div>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
+                      style={{ display: "none" }}
+                      onChange={onFileChange}
+                    />
+                    <input
+                      ref={cameraInputRef}
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      style={{ display: "none" }}
+                      onChange={onFileChange}
+                    />
+                  </div>
+                  <div style={{ textAlign: "center", marginTop: 16 }}>
+                    <button
+                      type="button"
+                      className="gl-btn"
+                      onClick={() => setUpload((prev) => ({ ...prev, mode: "text" }))}
+                      style={{ fontSize: "0.8125rem" }}
+                    >
+                      {t("describeWithoutPhoto")}
                     </button>
                   </div>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/*"
-                    style={{ display: "none" }}
-                    onChange={onFileChange}
+                </>
+              )}
+
+              {/* Text-only description (no photo) */}
+              {upload.status === "idle" && upload.mode === "text" && (
+                <div>
+                  <label className="gl-label" htmlFor="meal-description" style={{ display: "block", marginBottom: 8 }}>
+                    {t("mealDescriptionLabel")}
+                  </label>
+                  <textarea
+                    id="meal-description"
+                    value={upload.description}
+                    onChange={(e) => setUpload((prev) => ({ ...prev, description: e.target.value }))}
+                    placeholder={t("mealDescriptionPlaceholder")}
+                    rows={4}
+                    style={{
+                      width: "100%",
+                      border: "1px solid var(--border)",
+                      borderRadius: "var(--radius-md)",
+                      padding: "10px 12px",
+                      background: "var(--surface)",
+                      color: "var(--fg)",
+                      fontSize: "0.9375rem",
+                      fontFamily: "var(--font-sans)",
+                      resize: "vertical",
+                    }}
                   />
-                  <input
-                    ref={cameraInputRef}
-                    type="file"
-                    accept="image/*"
-                    capture="environment"
-                    style={{ display: "none" }}
-                    onChange={onFileChange}
-                  />
+                  <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
+                    <button
+                      className="gl-btn gl-btn-primary"
+                      onClick={submitTextMeal}
+                      disabled={!upload.description.trim()}
+                      style={{ flex: 1, opacity: upload.description.trim() ? 1 : 0.6 }}
+                    >
+                      {t("logMeal")}
+                    </button>
+                    <button
+                      type="button"
+                      className="gl-btn"
+                      onClick={() => setUpload((prev) => ({ ...prev, mode: "photo" }))}
+                    >
+                      {t("usePhotoInstead")}
+                    </button>
+                  </div>
                 </div>
               )}
 
@@ -625,7 +806,7 @@ export default function MealsPage() {
                     </div>
                   )}
                   <div style={{ fontSize: "2rem", marginBottom: 12, animation: "pulse 2s infinite" }}>◌</div>
-                  <p className="gl-body">{t("analyzing")}</p>
+                  <p className="gl-body">{upload.mode === "photo" ? t("analyzing") : t("analyzingText")}</p>
                 </div>
               )}
 
@@ -647,7 +828,7 @@ export default function MealsPage() {
                   )}
 
                   <div className="gl-card" style={{ padding: 16, marginBottom: 12, background: "var(--surface-sunken)", border: "none" }}>
-                    <p className="gl-label" style={{ marginBottom: 8 }}>{t("photoAnalysis")}</p>
+                    <p className="gl-label" style={{ marginBottom: 8 }}>{upload.mode === "photo" ? t("photoAnalysis") : t("mealAnalysis")}</p>
                     <p style={{ fontSize: "0.875rem", color: "var(--fg)" }}>{upload.analysis}</p>
                   </div>
 
@@ -675,8 +856,11 @@ export default function MealsPage() {
                   <div style={{ fontSize: "2rem", marginBottom: 12 }}>⚠</div>
                   <p style={{ fontSize: "0.875rem", color: "var(--gluc-low)", marginBottom: 16 }}>{upload.error}</p>
                   <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
-                    <button className="gl-btn" onClick={() => setUpload({ status: "idle", mealType: upload.mealType, plateWeightG: upload.plateWeightG })}>
-                      {t("uploadPhoto")}
+                    <button
+                      className="gl-btn"
+                      onClick={() => setUpload((prev) => ({ ...prev, status: "idle", preview: undefined, error: undefined }))}
+                    >
+                      {upload.mode === "photo" ? t("uploadPhoto") : t("logMeal")}
                     </button>
                     <button className="gl-btn" onClick={closeDialog}>{t("closeDialog")}</button>
                   </div>

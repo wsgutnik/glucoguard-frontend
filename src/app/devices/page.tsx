@@ -125,7 +125,7 @@ export default function DevicesPage() {
         ) : (
           <>
             {/* Connection Status + Device */}
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 24 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 16, marginBottom: 24 }}>
               {/* Connection Status Card */}
               <div className="gl-card" style={{ padding: 24 }}>
                 <p className="gl-label" style={{ marginBottom: 16 }}>{t("connectionStatus").toUpperCase()}</p>

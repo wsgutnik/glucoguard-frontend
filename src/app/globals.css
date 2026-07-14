@@ -530,6 +530,15 @@ body {
 }
 
 /* ============================================================================
+   FOOD DIGESTION ROW — info column + fixed-width mini curve
+   ============================================================================ */
+
+.gl-digest-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+}
+
+/* ============================================================================
    DEXCOM CONNECTION CARD
    ============================================================================ */
 
@@ -682,7 +691,8 @@ body {
 
   .gl-patient-grid,
   .gl-icr-grid,
-  .gl-display-grid {
+  .gl-display-grid,
+  .gl-digest-row {
     grid-template-columns: 1fr;
   }
 

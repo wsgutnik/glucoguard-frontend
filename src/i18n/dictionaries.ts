@@ -139,6 +139,7 @@ export const dictionaries = {
     uploadPhoto: "Upload Photo",
     takePhoto: "Take Photo",
     analyzing: "Analyzing with Claude Vision...",
+    analyzingText: "Analyzing description with Claude...",
     breakfast: "Breakfast",
     lunch: "Lunch",
     dinner: "Dinner",
@@ -148,6 +149,7 @@ export const dictionaries = {
     selectMealType: "Select meal type",
     dropPhotoHere: "Drop a food photo here or click to upload",
     photoAnalysis: "Photo Analysis",
+    mealAnalysis: "Meal Analysis",
     glucosePrediction: "Glucose Prediction",
     saveMeal: "Save Meal",
     deleteMeal: "Delete meal",
@@ -159,6 +161,13 @@ export const dictionaries = {
     fiber: "Fiber",
     netCarbs: "Net carbs",
     confidence: "Confidence",
+    mealTimeLabel: "Meal time",
+    describeWithoutPhoto: "Describe without photo",
+    usePhotoInstead: "Use photo instead",
+    mealDescriptionLabel: "What did you eat?",
+    mealDescriptionPlaceholder: "e.g. 2 slices of pizza and juice",
+    mealSavedNoAnalysis: "Meal saved. Automatic analysis wasn't available for this description — add carbs manually if needed.",
+    impactNoData: "no data",
 
     // Meal Impact
     impactTitle: "Meal Impact",
@@ -184,6 +193,8 @@ export const dictionaries = {
     impactErrorDesc: "Could not retrieve the impact data for this meal.",
     impactInMinutes: "in {min}min",
     impactAnalyzing: "Analyzing...",
+    impactUnavailableTitle: "Analysis unavailable",
+    impactUnavailableDesc: "Not enough readings in the window.",
 
     // Devices
     devicesTitle: "Devices",
@@ -340,6 +351,7 @@ export const dictionaries = {
     uploadPhoto: "Enviar Foto",
     takePhoto: "Tirar Foto",
     analyzing: "Analisando com Claude Vision...",
+    analyzingText: "Analisando descrição com Claude...",
     breakfast: "Café da manhã",
     lunch: "Almoço",
     dinner: "Jantar",
@@ -349,6 +361,7 @@ export const dictionaries = {
     selectMealType: "Selecione o tipo de refeição",
     dropPhotoHere: "Solte uma foto da comida aqui ou clique para enviar",
     photoAnalysis: "Análise da Foto",
+    mealAnalysis: "Análise da Refeição",
     glucosePrediction: "Previsão de Glicose",
     saveMeal: "Salvar Refeição",
     deleteMeal: "Excluir refeição",
@@ -360,6 +373,13 @@ export const dictionaries = {
     fiber: "Fibras",
     netCarbs: "Carboidratos líquidos",
     confidence: "Confiança",
+    mealTimeLabel: "Horário da refeição",
+    describeWithoutPhoto: "Descrever sem foto",
+    usePhotoInstead: "Usar foto em vez disso",
+    mealDescriptionLabel: "O que você comeu?",
+    mealDescriptionPlaceholder: "Ex: 2 fatias de pizza e suco",
+    mealSavedNoAnalysis: "Refeição salva. A análise automática não ficou disponível para essa descrição — adicione os carboidratos manualmente se precisar.",
+    impactNoData: "sem dados",
 
     // Meal Impact
     impactTitle: "Impacto da Refeição",
@@ -385,6 +405,8 @@ export const dictionaries = {
     impactErrorDesc: "Não foi possível recuperar os dados de impacto para esta refeição.",
     impactInMinutes: "em {min}min",
     impactAnalyzing: "Analisando...",
+    impactUnavailableTitle: "Análise indisponível",
+    impactUnavailableDesc: "Sem leituras suficientes no período.",
 
     // Devices
     devicesTitle: "Dispositivos",
