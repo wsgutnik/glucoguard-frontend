@@ -8,7 +8,7 @@ interface Props {
   labels: SettingsLabels;
 }
 
-const ALERT_TYPES = ["LOW", "URGENT_LOW", "HIGH", "URGENT_HIGH", "RAPID_RISE", "RAPID_DROP"] as const;
+const ALERT_TYPES = ["LOW", "URGENT_LOW", "HIGH", "URGENT_HIGH", "RAPID_RISE", "RAPID_DROP", "MISSED_BOLUS"] as const;
 
 const ALERT_LABEL_KEYS: Record<(typeof ALERT_TYPES)[number], keyof SettingsLabels> = {
   LOW: "low",
@@ -17,6 +17,7 @@ const ALERT_LABEL_KEYS: Record<(typeof ALERT_TYPES)[number], keyof SettingsLabel
   URGENT_HIGH: "urgentHigh",
   RAPID_RISE: "rapidRise",
   RAPID_DROP: "rapidDrop",
+  MISSED_BOLUS: "missedBolus",
 };
 
 export function GuidanceSection({ templates, onUpdate, labels }: Props) {

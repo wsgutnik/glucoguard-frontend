@@ -240,6 +240,7 @@ export interface SettingsLabels {
   guidanceHint: string;
   rapidRise: string;
   rapidDrop: string;
+  missedBolus: string;
   display: string;
   unit: string;
   timeFormat: string;
@@ -281,9 +282,10 @@ function getLabels(locale: string): SettingsLabels {
       whatsapp: "WhatsApp alerts",
       urgentOnly: "Urgent alerts only",
       guidance: "SARAH'S GUIDANCE MESSAGES",
-      guidanceHint: "Placeholders: {value} = glucose, {trend} = direction, {mealRef} = probable meal cause, {iob} = insulin on board (informational only, no dosing advice)",
+      guidanceHint: "Placeholders: {value} = glucose, {trend} = direction, {mealRef} = probable meal cause, {iob} = insulin on board (informational only, no dosing advice), {mealLabel} = meal description",
       rapidRise: "Rapid Rise",
       rapidDrop: "Rapid Drop",
+      missedBolus: "Missed bolus",
       display: "DISPLAY",
       unit: "Glucose unit",
       timeFormat: "Time format",
@@ -322,9 +324,10 @@ function getLabels(locale: string): SettingsLabels {
       whatsapp: "Alertas WhatsApp",
       urgentOnly: "Apenas alertas urgentes",
       guidance: "MENSAGENS DE ORIENTAÇÃO PRA SARAH",
-      guidanceHint: "Curingas: {value} = glicose, {trend} = tendência, {mealRef} = provável causa (refeição), {iob} = insulina ativa (só informativo, sem orientação de dose)",
+      guidanceHint: "Curingas: {value} = glicose, {trend} = tendência, {mealRef} = provável causa (refeição), {iob} = insulina ativa (só informativo, sem orientação de dose), {mealLabel} = descrição da refeição",
       rapidRise: "Subida Rápida",
       rapidDrop: "Queda Rápida",
+      missedBolus: "Bolus não detectado",
       display: "EXIBIÇÃO",
       unit: "Unidade de glicose",
       timeFormat: "Formato de hora",
