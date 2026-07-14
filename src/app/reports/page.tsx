@@ -112,7 +112,7 @@ export default function ReportsPage() {
         }));
         setReadings(readingsArray);
         if (readingsArray.length > 0) {
-          const values = readings.map((r) => r.value);
+          const values = readingsArray.map((r) => r.value);
           const avg = values.reduce((a, b) => a + b, 0) / values.length;
           const min = Math.min(...values);
           const max = Math.max(...values);
