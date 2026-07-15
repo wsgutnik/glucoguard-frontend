@@ -26,25 +26,37 @@ const TREND_KEYS: Record<string, string> = {
 export default function DashboardClient({ data }: { data: Dashboard | null }) {
   const { t, locale } = useI18n();
   const [snoozes, setSnoozes] = useState<Snooze[]>([]);
+  // Live-refresh the whole dashboard so glucose AND the computed IOB estimate
+  // stay near-real-time (insulin decays continuously; new boluses land within
+  // one pump-sync cycle). Seeded from the server-rendered payload.
+  const [live, setLive] = useState<Dashboard | null>(data);
 
   useEffect(() => {
-    async function fetchSnoozes() {
+    let cancelled = false;
+    async function refresh() {
       try {
-        const res = await fetch(`${API}/alerts?hours=1`);
-        if (res.ok) {
-          const d = await res.json();
-          setSnoozes(d.snoozes || []);
+        const [snoozeRes, dashRes] = await Promise.all([
+          fetch(`${API}/alerts?hours=1`),
+          fetch(`${API}/dashboard`, { cache: "no-store" }),
+        ]);
+        if (!cancelled && snoozeRes.ok) {
+          setSnoozes((await snoozeRes.json()).snoozes || []);
+        }
+        if (!cancelled && dashRes.ok) {
+          setLive(await dashRes.json());
         }
       } catch {
-        // silently handle
+        // silently handle — keep last good data
       }
     }
-    fetchSnoozes();
-    const interval = setInterval(fetchSnoozes, 60000);
-    return () => clearInterval(interval);
+    refresh();
+    const interval = setInterval(refresh, 60000);
+    return () => { cancelled = true; clearInterval(interval); };
   }, []);
 
-  if (!data) {
+  const view = live ?? data;
+
+  if (!view) {
     return (
       <div style={{ display: "flex", minHeight: "100vh" }}>
         <Sidebar />
@@ -59,7 +71,7 @@ export default function DashboardClient({ data }: { data: Dashboard | null }) {
     );
   }
 
-  const { latest_reading, recent_readings, today_stats, connection, pump } = data;
+  const { latest_reading, recent_readings, today_stats, connection, pump } = view;
   const latestSnoozeUntil = snoozes.length > 0
     ? snoozes.reduce((max, s) => (s.until_ts > max ? s.until_ts : max), snoozes[0].until_ts)
     : null;
