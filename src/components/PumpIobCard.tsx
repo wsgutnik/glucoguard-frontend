@@ -17,42 +17,47 @@ interface PumpIobCardProps {
   t: (key: string) => string;
 }
 
-// Informational-only IOB (insulin on board) card. Caller must not render
-// this at all when `pump` is null (no pump data, or the backend's IOB
-// reading is stale > 60min) — this component assumes fresh data.
+// Always-on, informational-only IOB (insulin on board) card. The caller
+// renders this whenever `pump` is non-null — the backend only reports
+// `pump: null` when there is no pump bolus history at all (see
+// companion/glucacon/index.js dashboard route). `iob` is a continuously
+// computed linear-decay estimate over the bolus history, so it is always
+// present here (can legitimately be 0.0u) and is never gated on staleness:
+// `sync_stale` only adds a subtle caption below, because insulin keeps
+// decaying whether or not the pump-sync job has reported recently. Older
+// backend responses may omit `iob_basis`/`dia_min`/`pump_synced_at`/
+// `sync_stale` entirely — all optional on PumpStatus — so this never crashes
+// on a stale/older payload shape.
 export function PumpIobCard({ pump, locale, t }: PumpIobCardProps) {
   const modeBadge = pump.user_mode ? MODE_BADGES[pump.user_mode] : null;
+  const iob = pump.iob ?? 0;
+  const title = t("pumpIobTitle").replace("{value}", fmtUnits(iob, locale));
 
   return (
     <div className="gl-card" style={{ padding: 20 }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 8 }}>
-        <p className="gl-label">{t("pumpIobLabel").toUpperCase()}</p>
+      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 8 }}>
+        <p style={{ fontSize: "1.125rem", fontWeight: 700, color: "var(--fg)", margin: 0, lineHeight: 1.3 }}>
+          {title}
+        </p>
         {modeBadge && (
-          <span className="gl-badge" style={{ background: "var(--surface-sunken)", color: "var(--fg-muted)" }}>
+          <span
+            className="gl-badge"
+            style={{ background: "var(--surface-sunken)", color: "var(--fg-muted)", flexShrink: 0 }}
+          >
             {modeBadge.icon} {t(modeBadge.key)}
           </span>
         )}
       </div>
 
-      <p className="gl-stat" style={{ color: "var(--fg)" }}>
-        💉 {fmtUnits(pump.iob, locale)}
-        <span
-          style={{
-            fontFamily: "var(--font-mono)",
-            fontWeight: 500,
-            fontSize: "0.6875rem",
-            letterSpacing: "0.06em",
-            color: "var(--fg-subtle)",
-            marginLeft: 4,
-          }}
-        >
-          U
-        </span>
-      </p>
-
       {pump.last_bolus && pump.last_bolus.units != null && (
         <p style={{ fontSize: "0.75rem", color: "var(--fg-subtle)", marginTop: 8 }}>
           {t("pumpLastBolusLabel")}: {fmtUnits(pump.last_bolus.units, locale)}u {t("pumpAtLabel")} {fmtTime(pump.last_bolus.at)}
+        </p>
+      )}
+
+      {pump.sync_stale && (
+        <p style={{ fontSize: "0.6875rem", color: "var(--fg-subtle)", marginTop: 6 }}>
+          ⚠️ {t("pumpSyncStaleNote")}
         </p>
       )}
 

@@ -39,15 +39,24 @@ export interface PumpLastBolus {
   at: string;
 }
 
-// Tandem Mobi pump snapshot — informational only, no dosing advice. Null
-// when there's no pump_status row yet or the last IOB reading is stale
-// (backend enforces > 60min staleness → null); the frontend must hide the
-// IOB card entirely in that case rather than show a stale/zero value.
+// Tandem Mobi pump snapshot — informational only, no dosing advice. `iob` is
+// a continuously computed linear-decay estimate over the bolus history (see
+// companion/glucacon/iob.js), always present (can be 0.0) whenever `pump`
+// itself is non-null. `pump` is null ONLY when there are zero pump boluses
+// ever recorded — never hidden merely for staleness. `sync_stale` flags that
+// the pump-sync job hasn't reported in a while (pump_synced_at is old); it's
+// a subtle caption, not a reason to hide the IOB number, since insulin keeps
+// decaying regardless of sync freshness. Older backend responses may omit
+// `iob_basis`/`dia_min`/`pump_synced_at`/`sync_stale` entirely — all optional
+// so the card still renders without crashing.
 export interface PumpStatus {
   iob: number;
-  iob_time: string;
+  iob_basis?: string;
+  dia_min?: number;
   user_mode: string | null;
   last_bolus: PumpLastBolus | null;
+  pump_synced_at?: string | null;
+  sync_stale?: boolean;
 }
 
 // A single row from pump_boluses, as returned by GET /pump/boluses.

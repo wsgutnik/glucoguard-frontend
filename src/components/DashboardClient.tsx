@@ -171,9 +171,12 @@ export default function DashboardClient({ data }: { data: Dashboard | null }) {
           </div>
         )}
 
-        {/* Pump IOB card (Tandem Mobi) — informational only, hidden entirely
-            when there's no fresh pump data (backend returns pump: null when
-            no status row exists or the IOB reading is stale > 60min). */}
+        {/* Pump IOB card (Tandem Mobi) — always-on, informational only.
+            `pump` is computed continuously from bolus decay (see
+            companion/glucacon/iob.js) and is null ONLY when there's no pump
+            bolus history at all; it is never hidden merely for staleness —
+            insulin keeps decaying between syncs, so the IOB estimate stays
+            valid (sync_stale just adds a subtle caption inside the card). */}
         {pump && (
           <div
             style={{

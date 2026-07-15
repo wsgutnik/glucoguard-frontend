@@ -219,11 +219,13 @@ export const dictionaries = {
 
     // Pump (Tandem Mobi) — informational only, no dosing advice
     pumpIobLabel: "Active insulin",
+    pumpIobTitle: "💉 Active insulin (estimated): {value}u",
     pumpLastBolusLabel: "last bolus",
     pumpAtLabel: "at",
     pumpModeSleep: "sleep",
     pumpModeExercise: "exercise",
-    pumpInformativeCaption: "Informational — not a dosing recommendation",
+    pumpSyncStaleNote: "pump sync delayed",
+    pumpInformativeCaption: "informational — decay estimate, not a dose",
     pumpBolusStripTitle: "Insulin",
     pumpBolusIobWasLabel: "IOB was",
     pumpBolusAutomaticShort: "auto.",
@@ -465,11 +467,13 @@ export const dictionaries = {
 
     // Pump (Tandem Mobi) — apenas informativo, sem recomendação de dose
     pumpIobLabel: "Insulina ativa",
+    pumpIobTitle: "💉 Insulina ativa (estimada): {value}u",
     pumpLastBolusLabel: "último bolus",
     pumpAtLabel: "às",
     pumpModeSleep: "sono",
     pumpModeExercise: "exercício",
-    pumpInformativeCaption: "Informativo — não é recomendação de dose",
+    pumpSyncStaleNote: "bomba sincronizada há algum tempo",
+    pumpInformativeCaption: "informativo — estimativa por decaimento, não é dose",
     pumpBolusStripTitle: "Insulina",
     pumpBolusIobWasLabel: "IOB era",
     pumpBolusAutomaticShort: "autom.",
