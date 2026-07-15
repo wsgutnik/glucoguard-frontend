@@ -193,7 +193,7 @@ export default function DashboardClient({ data }: { data: Dashboard | null }) {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))",
+              gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))",
               gap: 12,
               marginBottom: 24,
             }}

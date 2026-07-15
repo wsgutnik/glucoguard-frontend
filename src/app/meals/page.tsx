@@ -452,8 +452,8 @@ export default function MealsPage() {
                         title={t("deleteMeal")}
                         aria-label={t("deleteMeal")}
                         style={{
-                          minWidth: 36,
-                          height: 32,
+                          minWidth: 40,
+                          height: 40,
                           padding: "0 10px",
                           color: "var(--gluc-low)",
                           borderColor: "var(--gluc-low-tint)",
@@ -522,16 +522,7 @@ export default function MealsPage() {
                         {foods.map((food, foodIndex) => (
                           <div
                             key={`${food.name || "food"}-${foodIndex}`}
-                            style={{
-                              display: "grid",
-                              gridTemplateColumns: "minmax(130px, 1.5fr) minmax(110px, 1fr) auto",
-                              gap: 12,
-                              alignItems: "center",
-                              padding: "8px 10px",
-                              borderRadius: "var(--radius-md)",
-                              background: "var(--surface-sunken)",
-                              fontSize: "0.8125rem",
-                            }}
+                            className="gl-food-row"
                           >
                             <span style={{ fontWeight: 600, color: "var(--fg)" }}>{food.name || t("unknownFood")}</span>
                             <span style={{ color: "var(--fg-muted)" }}>{food.portion || t("portionUnknown")}</span>
@@ -564,29 +555,10 @@ export default function MealsPage() {
         {/* Upload Dialog */}
         {showDialog && (
           <div
-            style={{
-              position: "fixed",
-              inset: 0,
-              background: "rgba(11, 26, 28, 0.5)",
-              zIndex: 100,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              padding: 24,
-            }}
+            className="gl-modal-overlay"
             onClick={(e) => { if (e.target === e.currentTarget) closeDialog(); }}
           >
-            <div
-              className="gl-card"
-              style={{
-                width: "100%",
-                maxWidth: 520,
-                maxHeight: "90vh",
-                overflowY: "auto",
-                padding: 32,
-                position: "relative",
-              }}
-            >
+            <div className="gl-card gl-modal-card">
               {/* Close */}
               <button
                 onClick={closeDialog}
@@ -702,12 +674,12 @@ export default function MealsPage() {
               {upload.status === "idle" && upload.mode === "photo" && (
                 <>
                   <div
+                    className="gl-dropzone"
                     onDrop={handleDrop}
                     onDragOver={(e) => e.preventDefault()}
                     style={{
                       border: "2px dashed var(--border-strong)",
                       borderRadius: "var(--radius-lg)",
-                      padding: 40,
                       textAlign: "center",
                       cursor: "pointer",
                       transition: "all var(--dur-base) var(--ease-out)",
@@ -716,7 +688,7 @@ export default function MealsPage() {
                   >
                     <div style={{ fontSize: "2.5rem", marginBottom: 12, opacity: 0.3 }}>📷</div>
                     <p className="gl-body" style={{ marginBottom: 16 }}>{t("dropPhotoHere")}</p>
-                    <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
+                    <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
                       <button className="gl-btn gl-btn-primary" onClick={(e) => { e.stopPropagation(); fileInputRef.current?.click(); }}>
                         {t("uploadPhoto")}
                       </button>

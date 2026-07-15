@@ -502,7 +502,7 @@ export default function FoodDigestionTimeline({ foods, netCarbs, t }: Props) {
                 </div>
 
                 {/* Right: Mini curve */}
-                <div style={{ width: 180, minWidth: 180 }}>
+                <div className="gl-digest-curve">
                   <FoodCurveSVG curve={curve} color={gi.color} />
                   <p style={{ fontSize: "0.625rem", color: "var(--fg-faint)", textAlign: "center", marginTop: 4 }}>
                     {isPt ? "Curva estimada de glicose" : "Estimated glucose curve"}

@@ -141,11 +141,8 @@ export function AuthGate({ children }: { children: ReactNode }) {
     >
       <form
         onSubmit={handleSubmit}
-        className="gl-card"
+        className="gl-card gl-auth-card"
         style={{
-          width: "100%",
-          maxWidth: 360,
-          padding: 32,
           display: "flex",
           flexDirection: "column",
           gap: 20,

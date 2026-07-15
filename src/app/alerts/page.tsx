@@ -410,11 +410,15 @@ export default function AlertsPage() {
                         aria-label={t("snoozeTooltip")}
                         title={t("snoozeTooltip")}
                         onClick={() => setOpenMenu(openMenu === alertKey(alert) ? null : alertKey(alert))}
+                        style={{ minWidth: 40, minHeight: 40 }}
                       >
                         🔕
                       </button>
                       {openMenu === alertKey(alert) && (
-                        <DurationMenu onPick={(m) => snooze(alert.type.toUpperCase(), m)} align="left" />
+                        // Right-aligned: this button sits at the far right edge of the
+                        // row, so the menu must grow leftward to stay on-screen on
+                        // narrow phones instead of overflowing past the viewport edge.
+                        <DurationMenu onPick={(m) => snooze(alert.type.toUpperCase(), m)} />
                       )}
                     </div>
                   )}

@@ -273,8 +273,8 @@ export default function DevicesPage() {
                   <p className="gl-body">{t("noSyncHistory")}</p>
                 </div>
               ) : (
-                <div style={{ maxHeight: 400, overflowY: "auto" }}>
-                  <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                <div className="gl-table-scroll" style={{ maxHeight: 400, overflowY: "auto" }}>
+                  <table style={{ width: "100%", minWidth: 420, borderCollapse: "collapse" }}>
                     <thead>
                       <tr style={{ borderBottom: "1px solid var(--border)" }}>
                         <th className="gl-label" style={{ textAlign: "left", padding: "8px 12px" }}>{t("syncTime").toUpperCase()}</th>

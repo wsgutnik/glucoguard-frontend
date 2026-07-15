@@ -648,22 +648,12 @@ export default function MealDetailPage() {
         {!loading && !error && meal && (
           <>
             {/* Meal info card */}
-            <div
-              className="gl-card"
-              style={{
-                padding: "20px 24px",
-                display: "flex",
-                alignItems: "flex-start",
-                gap: 20,
-                marginBottom: 24,
-              }}
-            >
+            <div className="gl-card gl-meal-info-card">
               {/* Photo */}
               {mealPhotoSrc(meal) ? (
                 <div
+                  className="gl-meal-info-photo"
                   style={{
-                    width: 80,
-                    height: 80,
                     borderRadius: "var(--radius-md)",
                     overflow: "hidden",
                     flexShrink: 0,
@@ -678,9 +668,8 @@ export default function MealDetailPage() {
                 </div>
               ) : (
                 <div
+                  className="gl-meal-info-photo"
                   style={{
-                    width: 80,
-                    height: 80,
                     borderRadius: "var(--radius-md)",
                     background: "var(--primary-tint)",
                     display: "flex",

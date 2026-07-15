@@ -538,6 +538,94 @@ body {
   grid-template-columns: 1fr auto;
 }
 
+/* Mini-curve column inside a digest row — fixed on desktop, fluid on mobile
+   (see MOBILE RESPONSIVE block, where the row itself collapses to 1 column). */
+.gl-digest-curve {
+  width: 180px;
+  min-width: 180px;
+}
+
+/* ============================================================================
+   FOOD ROW — per-food carbs/portion breakdown line inside a meal card
+   ============================================================================ */
+
+.gl-food-row {
+  display: grid;
+  grid-template-columns: minmax(130px, 1.5fr) minmax(110px, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  font-size: 0.8125rem;
+}
+
+/* ============================================================================
+   MODAL — meal log dialog (and other centered overlays)
+   ============================================================================ */
+
+.gl-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(11, 26, 28, 0.5);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.gl-modal-card {
+  width: 100%;
+  max-width: min(520px, calc(100vw - 24px));
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 32px;
+  position: relative;
+}
+
+.gl-dropzone {
+  padding: 40px;
+}
+
+/* ============================================================================
+   MEAL INFO CARD — meal detail page header (photo + description)
+   ============================================================================ */
+
+.gl-meal-info-card {
+  padding: 20px 24px;
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  margin-bottom: 24px;
+}
+
+.gl-meal-info-photo {
+  width: 80px;
+  height: 80px;
+}
+
+/* ============================================================================
+   AUTH GATE — login card
+   ============================================================================ */
+
+.gl-auth-card {
+  width: 100%;
+  max-width: min(360px, calc(100vw - 24px));
+  padding: 32px;
+}
+
+/* ============================================================================
+   TABLE SCROLL — always scroll the table horizontally inside its box,
+   never the page (applies at every viewport width, not just mobile)
+   ============================================================================ */
+
+.gl-table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
+}
+
 /* ============================================================================
    DEXCOM CONNECTION CARD
    ============================================================================ */
@@ -696,6 +784,55 @@ body {
     grid-template-columns: 1fr;
   }
 
+  /* Mini-curve column no longer needs a fixed width once the digest row
+     has collapsed to a single column above — let it size to content. */
+  .gl-digest-curve {
+    width: 100%;
+    min-width: 0;
+    max-width: 240px;
+    margin: 0 auto;
+  }
+
+  /* Per-food carbs/portion/name row — stack instead of forcing 3 fixed
+     columns that don't fit a 360px screen. */
+  .gl-food-row {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  /* Meal log dialog — give content the full (safe) width instead of a
+     fixed 520px card with 32px padding on each side. */
+  .gl-modal-overlay {
+    padding: 12px;
+  }
+
+  .gl-modal-card {
+    padding: 20px;
+  }
+
+  /* Meal detail header card — shrink the photo and tighten padding/gap so
+     the description column keeps a usable width on a 360-390px screen. */
+  .gl-meal-info-card {
+    padding: 14px 16px;
+    gap: 12px;
+  }
+
+  .gl-meal-info-photo {
+    width: 48px;
+    height: 48px;
+  }
+
+  /* Login card — never exceed the viewport, less padding to eat. */
+  .gl-auth-card {
+    padding: 20px;
+  }
+
+  /* Photo dropzone in the meal log dialog — less padding so the two
+     action buttons underneath (Upload/Take Photo) have room to breathe. */
+  .gl-dropzone {
+    padding: 24px 16px;
+  }
+
   .gl-section {
     padding: 16px;
   }
@@ -704,6 +841,12 @@ body {
   .gl-card {
     max-width: 100%;
     overflow: hidden;
+  }
+
+  /* The modal card is also a .gl-card — restate its vertical scroll so the
+     rule above (which zeroes overflow in both axes) doesn't clip it. */
+  .gl-modal-card {
+    overflow-y: auto;
   }
 
   /* Table wrapper — scroll the table, not the page */
