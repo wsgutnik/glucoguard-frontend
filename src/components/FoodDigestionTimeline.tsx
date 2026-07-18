@@ -319,9 +319,7 @@ function CompositeCurveSVG({ foods }: { foods: MealFood[] }) {
 /* ------------------------------------------------------------------ */
 
 export default function FoodDigestionTimeline({ foods, netCarbs, t }: Props) {
-  const locale = typeof window !== "undefined"
-    ? (localStorage.getItem("gl-lang") || "pt")
-    : "pt";
+  const { locale } = useI18n();
   const isPt = locale === "pt";
 
   if (!foods || foods.length === 0) return null;

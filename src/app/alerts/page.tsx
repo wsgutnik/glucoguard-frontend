@@ -97,8 +97,7 @@ function DurationMenu({ onPick, align = "right" }: { onPick: (minutes: number) =
 }
 
 export default function AlertsPage() {
-  const { t } = useI18n();
-  const locale = typeof window !== "undefined" ? (localStorage.getItem("gl-lang") || "pt") : "pt";
+  const { t, locale } = useI18n();
   const [alerts, setAlerts] = useState<GlucoseAlert[]>([]);
   const [filter, setFilter] = useState<AlertFilter>("all");
   const [loading, setLoading] = useState(true);
@@ -394,7 +393,7 @@ export default function AlertsPage() {
                   <div style={{ textAlign: "right", flexShrink: 0 }}>
                     <p style={{ fontFamily: "var(--font-sans)", fontWeight: 700, fontSize: "1.25rem", color: glucoseColor(alert.value), fontVariantNumeric: "tabular-nums" }}>
                       {alert.value}
-                      <span style={{ fontFamily: "var(--font-mono)", fontWeight: 500, fontSize: "0.6875rem", color: "var(--fg-subtle)", marginLeft: 4 }}>MG/DL</span>
+                      <span style={{ fontFamily: "var(--font-mono)", fontWeight: 500, fontSize: "0.6875rem", color: "var(--fg-subtle)", marginLeft: 4 }}>{t("tableMgdl").toUpperCase()}</span>
                     </p>
                     <p style={{ fontSize: "0.6875rem", color: "var(--fg-faint)", fontFamily: "var(--font-mono)", marginTop: 2 }}>
                       {fmtTime(alert.timestamp)}

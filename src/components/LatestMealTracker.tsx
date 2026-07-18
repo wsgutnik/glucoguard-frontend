@@ -150,7 +150,7 @@ function PostMealSparkline({
 /* ------------------------------------------------------------------ */
 
 export default function LatestMealTracker({ currentGlucose }: { currentGlucose: number | null }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [meal, setMeal] = useState<LatestMeal | null>(null);
   const [curvePoints, setCurvePoints] = useState<GlucosePoint[]>([]);
   const [loading, setLoading] = useState(true);
@@ -199,7 +199,6 @@ export default function LatestMealTracker({ currentGlucose }: { currentGlucose: 
 
   if (loading || !meal) return null;
 
-  const locale = typeof window !== "undefined" ? (localStorage.getItem("gl-lang") || "pt") : "pt";
   const isPt = locale === "pt";
 
   const mealTime = meal.meal_time || meal.timestamp || meal.created_at || "";

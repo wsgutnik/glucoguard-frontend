@@ -279,7 +279,7 @@ export default function DevicesPage() {
                       <tr style={{ borderBottom: "1px solid var(--border)" }}>
                         <th className="gl-label" style={{ textAlign: "left", padding: "8px 12px" }}>{t("syncTime").toUpperCase()}</th>
                         <th className="gl-label" style={{ textAlign: "right", padding: "8px 12px" }}>{t("readingsCount").toUpperCase()}</th>
-                        <th className="gl-label" style={{ textAlign: "center", padding: "8px 12px" }}>STATUS</th>
+                        <th className="gl-label" style={{ textAlign: "center", padding: "8px 12px" }}>{t("tableStatus").toUpperCase()}</th>
                       </tr>
                     </thead>
                     <tbody>

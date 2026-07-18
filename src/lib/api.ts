@@ -49,8 +49,16 @@ export interface PumpLastBolus {
 // decaying regardless of sync freshness. Older backend responses may omit
 // `iob_basis`/`dia_min`/`pump_synced_at`/`sync_stale` entirely — all optional
 // so the card still renders without crashing.
+// A bolus inside the dashboard's 6h window, used to mark insulin delivery
+// against the glucose curve on the sparkline. Display/correlation only.
+export interface Bolus6h {
+  at: string;
+  units: number;
+}
+
 export interface PumpStatus {
   iob: number;
+  recent_boluses?: Bolus6h[];
   iob_basis?: string;
   dia_min?: number;
   user_mode: string | null;

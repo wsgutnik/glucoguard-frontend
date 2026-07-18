@@ -124,14 +124,10 @@ export default function DashboardClient({ data }: { data: Dashboard | null }) {
               <span style={{ fontSize: "1.25rem" }}>⚠️</span>
               <div>
                 <p style={{ fontWeight: 600, fontSize: "0.875rem", color: "var(--gluc-low)", lineHeight: 1.3 }}>
-                  {typeof window !== "undefined" && localStorage.getItem("gl-lang") === "en"
-                    ? "Dexcom disconnected"
-                    : "Dexcom desconectado"}
+                  {t("dexcomDisconnected")}
                 </p>
                 <p style={{ fontSize: "0.75rem", color: "var(--fg-subtle)", marginTop: 2 }}>
-                  {typeof window !== "undefined" && localStorage.getItem("gl-lang") === "en"
-                    ? "Reconnect to resume glucose monitoring"
-                    : "Reconecte para retomar o monitoramento de glicose"}
+                  {t("dexcomReconnectPrompt")}
                 </p>
               </div>
             </div>
@@ -151,7 +147,7 @@ export default function DashboardClient({ data }: { data: Dashboard | null }) {
                 transition: "opacity 0.2s",
               }}
             >
-              ◎ {typeof window !== "undefined" && localStorage.getItem("gl-lang") === "en" ? "Connect Dexcom" : "Conectar Dexcom"}
+              ◎ {t("connectDexcom")}
             </a>
           </div>
         )}
@@ -170,7 +166,7 @@ export default function DashboardClient({ data }: { data: Dashboard | null }) {
             </div>
           )}
 
-          <SparklineChart readings={recent_readings} />
+          <SparklineChart readings={recent_readings} boluses={pump?.recent_boluses ?? []} />
         </div>
 
         {/* Stats */}
@@ -215,9 +211,9 @@ export default function DashboardClient({ data }: { data: Dashboard | null }) {
               <table style={{ width: "100%", minWidth: 280, borderCollapse: "collapse" }}>
                 <thead>
                   <tr style={{ borderBottom: "1px solid var(--border)" }}>
-                    <th className="gl-label" style={{ textAlign: "left", padding: "8px 12px" }}>TIME</th>
-                    <th className="gl-label" style={{ textAlign: "right", padding: "8px 12px" }}>MG/DL</th>
-                    <th className="gl-label" style={{ textAlign: "center", padding: "8px 12px" }}>TREND</th>
+                    <th className="gl-label" style={{ textAlign: "left", padding: "8px 12px" }}>{t("tableTime").toUpperCase()}</th>
+                    <th className="gl-label" style={{ textAlign: "right", padding: "8px 12px" }}>{t("tableMgdl").toUpperCase()}</th>
+                    <th className="gl-label" style={{ textAlign: "center", padding: "8px 12px" }}>{t("tableTrend").toUpperCase()}</th>
                   </tr>
                 </thead>
                 <tbody>

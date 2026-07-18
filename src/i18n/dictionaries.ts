@@ -256,6 +256,20 @@ export const dictionaries = {
     tokenValid: "Valid",
     tokenExpired: "Expired",
     neverSynced: "Never synced",
+
+    // Dexcom connection banner
+    dexcomDisconnected: "Dexcom disconnected",
+    dexcomReconnectPrompt: "Reconnect to resume glucose monitoring",
+    connectDexcom: "Connect Dexcom",
+
+    // Table headers
+    tableTime: "Time",
+    tableMgdl: "mg/dL",
+    tableTrend: "Trend",
+    tableStatus: "Status",
+
+    // Relative time
+    agoSuffix: "ago",
   },
   pt: {
     dashboard: "Painel",
@@ -504,6 +518,20 @@ export const dictionaries = {
     tokenValid: "Válido",
     tokenExpired: "Expirado",
     neverSynced: "Nunca sincronizado",
+
+    // Dexcom connection banner
+    dexcomDisconnected: "Dexcom desconectado",
+    dexcomReconnectPrompt: "Reconecte para retomar o monitoramento de glicose",
+    connectDexcom: "Conectar Dexcom",
+
+    // Table headers
+    tableTime: "Horário",
+    tableMgdl: "mg/dL",
+    tableTrend: "Tendência",
+    tableStatus: "Status",
+
+    // Relative time
+    agoSuffix: "atrás",
   },
 } as const;
 

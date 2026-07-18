@@ -753,7 +753,6 @@ export default function MealDetailPage() {
 
             {/* Pending state */}
             {pending && (() => {
-              const locale = typeof window !== "undefined" ? (localStorage.getItem("gl-lang") || "pt") : "pt";
               const isPt = locale === "pt";
               const avail = availableIn || data?.available_in_minutes || data?.ready_in_minutes || 120;
               const elapsed = data?.elapsed_minutes || Math.round(120 - avail);
@@ -881,7 +880,7 @@ export default function MealDetailPage() {
                         <div style={{ width: `${elapsedPct}%`, height: "100%", borderRadius: 4, background: "linear-gradient(90deg, var(--primary), #a78bfa)", transition: "width 0.5s ease-out" }} />
                       </div>
                       <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6, fontSize: "0.6875rem", color: "var(--fg-faint)" }}>
-                        <span>{isPt ? "Refeição" : "Meal"} {minutesAgo != null ? `(${fmtAgo(minutesAgo)} atrás)` : ""}</span>
+                        <span>{isPt ? "Refeição" : "Meal"} {minutesAgo != null ? `(${fmtAgo(minutesAgo)} ${t("agoSuffix")})` : ""}</span>
                         <span>{isPt ? "Análise completa" : "Full analysis"}</span>
                       </div>
                     </div>
